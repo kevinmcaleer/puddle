@@ -20,6 +20,8 @@ export default defineConfig({
     ['list'] as const,
     // With E2E_BROWSER_LOGS (CI), each failure also prints what the page showed.
     ...(process.env.E2E_BROWSER_LOGS ? [['./e2e/helpers/failure-context.ts'] as const] : []),
+    // With retries (the nightly WebKit run), the job summary lists each test that only passed on its retry.
+    ...(process.env.GITHUB_STEP_SUMMARY ? [['./e2e/helpers/flaky-summary.ts'] as const] : []),
   ],
   // The service worker would precache the 36 MB engine in every test; e2e/container tests it.
   // Numbers and dates are shown in the browser's locale, so it's fixed here rather than taken from the machine.
