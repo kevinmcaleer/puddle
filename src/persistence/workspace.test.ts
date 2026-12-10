@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { createProject, useProjectStore } from '../model';
 import { closeDb, deleteSyncLink, listProjects, loadHandles, loadProject, loadSyncLink, saveHandle, saveProject, saveSyncLink } from './db';
-import { duplicateProject, projectOperations, removeProject, renameProject, replaceProject, useWorkspace, workspaceEvents } from './workspace';
+import { duplicateProject, projectOperations, removeProject, renameProject, replaceProject, startAutosave, useWorkspace, workspaceEvents } from './workspace';
 
 vi.mock('../sources/attach', () => ({ attachProject: vi.fn(() => Promise.resolve()) }));
 
@@ -91,5 +92,24 @@ describe('a newer version of the open project', () => {
     expect((await loadProject(mine.id))?.notes).toBe('edited elsewhere');
     useProjectStore.getState().undo();
     expect(useProjectStore.getState().history.present.notes).toBe('edited here');
+  });
+});
+
+describe('autosave', () => {
+  it('saves on leaving the page while it still counts as visible, as Safari does on a reload', async () => {
+    const p = createProject('Leaving');
+    useProjectStore.getState().load(p);
+    useWorkspace.setState({ screen: 'editor' });
+    const stop = startAutosave(60_000);
+    const saved = new Promise((resolve) => workspaceEvents.saved.add(resolve));
+    try {
+      useProjectStore.getState().apply((x) => ({ ...x, notes: 'changed just before leaving' }));
+      expect(document.visibilityState).toBe('visible');
+      window.dispatchEvent(new Event('pagehide'));
+      await saved;
+      expect((await loadProject(p.id))?.notes).toBe('changed just before leaving');
+    } finally {
+      stop();
+    }
   });
 });

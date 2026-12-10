@@ -118,12 +118,15 @@ export function startAutosave(delay = 400) {
     pending = setTimeout(() => void flush(), delay);
   });
   const onHide = () => document.visibilityState === 'hidden' && void flush();
+  // Leaving the page saves whatever its visibility says: Safari fires pagehide on a reload while the page still counts
+  // as visible, so a change made in the last moment before reloading was lost there.
+  const onLeave = () => void flush();
   document.addEventListener('visibilitychange', onHide);
-  window.addEventListener('pagehide', onHide);
+  window.addEventListener('pagehide', onLeave);
   return () => {
     off();
     document.removeEventListener('visibilitychange', onHide);
-    window.removeEventListener('pagehide', onHide);
+    window.removeEventListener('pagehide', onLeave);
   };
 }
 
