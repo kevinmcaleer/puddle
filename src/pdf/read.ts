@@ -16,9 +16,29 @@ export interface PdfLibrary {
   getDocument(params: { data: Uint8Array; isEvalSupported?: boolean; useSystemFonts?: boolean; disableFontFace?: boolean }): { promise: Promise<PdfDocument>; destroy(): Promise<void> };
 }
 
+export interface PdfPage {
+  getTextContent(): Promise<{ items: unknown[] }>;
+  streamTextContent?(): ReadableStream<{ items: unknown[] }>;
+}
+
 export interface PdfDocument {
   numPages: number;
-  getPage(n: number): Promise<{ getTextContent(): Promise<{ items: unknown[] }> }>;
+  getPage(n: number): Promise<PdfPage>;
+}
+
+/**
+ * A page's text items. pdf.js's getTextContent reads its stream with `for await`, which throws in Safari, whose
+ * ReadableStream can't be iterated that way, so read the stream with a reader when pdf.js offers one.
+ */
+async function textItems(page: PdfPage): Promise<unknown[]> {
+  if (!page.streamTextContent) return (await page.getTextContent()).items;
+  const reader = page.streamTextContent().getReader();
+  const items: unknown[] = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return items;
+    items.push(...value.items);
+  }
 }
 
 interface TextItem {
@@ -46,8 +66,7 @@ export async function readPdfPages(bytes: Uint8Array, pdfjs: PdfLibrary): Promis
   try {
     const pages: PageText[] = [];
     for (let n = 1; n <= doc.numPages; n++) {
-      const content = await (await doc.getPage(n)).getTextContent();
-      const runs = content.items.filter(isTextItem).filter((i) => i.str.trim().length > 0).map((i) => ({ text: i.str, x: i.transform[4] ?? 0, y: i.transform[5] ?? 0, width: i.width, height: i.height || Math.abs(i.transform[3] ?? 0) || Math.abs(i.transform[0] ?? 0) }));
+      const runs = (await textItems(await doc.getPage(n))).filter(isTextItem).filter((i) => i.str.trim().length > 0).map((i) => ({ text: i.str, x: i.transform[4] ?? 0, y: i.transform[5] ?? 0, width: i.width, height: i.height || Math.abs(i.transform[3] ?? 0) || Math.abs(i.transform[0] ?? 0) }));
       pages.push({ page: n, runs });
     }
     if (!pages.some((p) => p.runs.length)) throw new PdfError(NO_TEXT);
