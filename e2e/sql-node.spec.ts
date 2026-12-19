@@ -59,8 +59,14 @@ test('a console query is answered under the results, becomes a SQL node in one c
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(node(page, 'SQL 1')).toHaveAttribute('data-status', 'ok', { timeout: 20_000 });
 
-  // A reload brings the node and its query back (the file itself waits to be chosen again).
-  await expect.poll(async () => (await saved(page))?.nodes.map((n) => (n as { type: string }).type)).toEqual(['source', 'sql']);
+  // A reload brings the node and its query back (the file itself waits to be chosen again). Wait for the save to
+  // hold the undone query: WebKit can reload before the autosave after Undo has landed.
+  await expect
+    .poll(async () => (await saved(page))?.nodes.map((n) => [(n as { type: string }).type, (n as { sqlSpec?: { query: string } }).sqlSpec?.query]))
+    .toEqual([
+      ['source', undefined],
+      ['sql', 'SELECT customer_id, count(*) AS orders FROM input GROUP BY 1'],
+    ]);
   await page.reload();
   await expect(page.getByTestId('engine-ready')).toBeVisible({ timeout: 45_000 });
   await expect(node(page, 'SQL 1')).toHaveAttribute('data-status', 'blocked');

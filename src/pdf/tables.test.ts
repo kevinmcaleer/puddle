@@ -36,6 +36,18 @@ describe('tables in a PDF’s text', () => {
     expect(t).toEqual([{ index: 1, label: 'Table 1 (page 2)', page: 2, cells: [['a', 'b'], ['c', 'd']] }]);
   });
 
+  it('reads a PDF where a ReadableStream can’t be iterated with for await, as in Safari', async () => {
+    const proto = ReadableStream.prototype as unknown as Record<symbol, unknown>;
+    const iterator = proto[Symbol.asyncIterator];
+    delete proto[Symbol.asyncIterator];
+    try {
+      const tables = findPdfTables(await loadPdfPages(fixture('statement.pdf')));
+      expect(tables.map((t) => t.label)).toEqual(['Transactions (page 1)', 'Summary (page 2)']);
+    } finally {
+      proto[Symbol.asyncIterator] = iterator;
+    }
+  });
+
   it('says a scan has no text, and what a file that isn’t a PDF is', async () => {
     await expect(loadPdfPages(fixture('scan.pdf'))).rejects.toThrow(NO_TEXT);
     await expect(loadPdfPages(new Uint8Array([1, 2, 3]))).rejects.toThrow(/isn’t a PDF Puddle can read/);

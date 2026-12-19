@@ -2,14 +2,17 @@ name: Nightly
 
 # WebKit (Safari's engine) is about three times slower than the other browsers and the only one that flakes, so it
 # runs the whole Playwright suite against main every night at 03:00 UTC, and on demand ("Run workflow" on the Actions
-# page), rather than on every pull request. A red run emails the repository owner.
+# page), rather than on every pull request. A red run emails the repository owner. A pull request that changes this
+# file runs it too, so a fix for a WebKit-only failure can be proven before it merges.
 on:
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/nightly.yml']
 
 concurrency:
-  group: nightly
+  group: nightly-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
