@@ -8,6 +8,7 @@ import { FileBanners } from '../sources/ReconnectBanner';
 import { openProjectDialog } from '../home/dialogs';
 import { exportProject, goHome, importProject } from '../persistence/workspace';
 import { QuickFixes } from '../quickfix/QuickFixes';
+import { Suggestions } from '../quickfix/Suggestions';
 import { showFailing } from '../rules';
 import { useKeptTotal } from '../flow/kept';
 import { nodeIssues, useAnalysisEntry, useAnalysisEvaluation } from '../analysis';
@@ -176,7 +177,8 @@ function ResultsTitle({ table = false }: { table?: boolean }) {
         </div>
       ) : (
         <div className="flex items-start gap-2">
-          <QuickFixes />
+          {/* The table layout offers the few steps that fit the selected columns, previewed before they are applied. */}
+          {table ? <Suggestions /> : <QuickFixes />}
           {/* The headline, while it shows, carries Fix all. */}
           <div className="ml-auto px-3 pb-2 empty:hidden">
             <BarFixAll node={node} headlineShown={step == null} />

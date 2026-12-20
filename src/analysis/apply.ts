@@ -9,10 +9,10 @@ import type { Issue } from './issues';
 
 /**
  * Plan the steps for these issues and add them after the node, as one undo step; then view and select the last,
- * and show the receipt of what was fixed.
+ * and show the receipt of what was fixed (unless `receipt` is false: one fix chosen and previewed needs none).
  * The analysis is kept with the node, with these issues marked fixed, for the quality report.
  */
-export async function applyFixes(node: GraphNode, issues: Issue[], analysis: NodeAnalysis, now = new Date()) {
+export async function applyFixes(node: GraphNode, issues: Issue[], analysis: NodeAnalysis, now = new Date(), receipt = true) {
   const engine = useEngineStore.getState().engine;
   const project = useProjectStore.getState().history.present;
   const { steps, readOptions, fixedBy, byRead } = await planFixes(issues, {
@@ -39,6 +39,6 @@ export async function applyFixes(node: GraphNode, issues: Issue[], analysis: Nod
     useSession.getState().select(placed.last.nodeId);
   }
   // End on the receipt: what was fixed, by which step, in the inspector's place until something else is picked.
-  if (placed || byRead.length) useSession.getState().showReceipt(node.id);
+  if (receipt && (placed || byRead.length)) useSession.getState().showReceipt(node.id);
 }
 

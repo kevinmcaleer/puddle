@@ -21,7 +21,7 @@ async function pivotOn(c: ColumnMenuContext, column: string): Promise<Step> {
  * One entry of the column menu, in a group or a group's submenu: it adds a step, or opens the Replace values dialog.
  * A submenu is named after the step's group, the same name the quick-fix bar and the Add menu use for it.
  */
-export type ColumnAction = { label: string; group: string; submenu?: string; hint?: string } & ({ step: (ctx: ColumnMenuContext) => Step | Promise<Step> } | { replace: { find: string | null } });
+export type ColumnAction = { label: string; group: string; submenu?: string; hint?: string; /** The step type it adds, when it is filed under that step's group. */ type?: string } & ({ step: (ctx: ColumnMenuContext) => Step | Promise<Step> } | { replace: { find: string | null } });
 
 const fix = (id: string, option?: string) => (ctx: ColumnMenuContext) => QUICK_FIXES.find((f) => f.id === id)!.build(ctx, option);
 const onColumns = (type: string, extra: Record<string, unknown> = {}) => (ctx: ColumnMenuContext) => make(type, ctx, { columns: ctx.columns, ...extra });
@@ -32,7 +32,7 @@ type StepAction = Extract<ColumnAction, { step: unknown }>;
 function inGroup(type: string, group: string, label: string, step: StepAction['step']): StepAction {
   const form = stepForm(type);
   if (!form) throw new Error(`Column menu entry ${label} has no step form for ${type}.`);
-  return { label, group, submenu: form.group, step, ...(form.newColumn ? { hint: 'New column' } : {}) };
+  return { label, group, submenu: form.group, type, step, ...(form.newColumn ? { hint: 'New column' } : {}) };
 }
 
 /** Submenu entries in the order the menus list their groups, so the column menu reads like the Add menu. */

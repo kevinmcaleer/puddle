@@ -23,3 +23,6 @@ export function failingCells(el: Element = document.documentElement) {
   const cs = getComputedStyle(el);
   return { tint: cs.getPropertyValue('--fail-tint').trim(), line: cs.getPropertyValue('--fail').trim() };
 }
+
+/** Where the columns selected in the last result sit in this one, in this one's order; the ones it lacks are left out. */
+export const carriedColumns = (selected: string[], names: string[]): number[] => names.flatMap((n, i) => (selected.includes(n) ? [i] : []));

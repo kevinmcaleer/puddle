@@ -2,6 +2,7 @@ import { CompactSelection, DataEditor, type CellClickedEventArgs, type DataEdito
 import '@glideapps/glide-data-grid/dist/index.css';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useEngineStore } from '../app/engine';
+import { useLayout } from '../app/layout';
 import { useSession } from '../app/session';
 import { useTheme } from '../app/theme';
 import { compileDisplayPage, compileProfile, compileTypeSniff, LOAD_FAILURES, PAGE_SIZE, ruleColumns, upstreamKey, type Target } from '../compiler';
@@ -10,7 +11,7 @@ import { runAgain } from '../flow/rerun';
 import { countRows, schemaCacheFor, useNodeStatus } from '../flow/status';
 import { nodeById, type ColumnSchema, type Project } from '../model';
 import { Banner, Button, columnKind, glideTheme, Icon, NODE_KIND, StatusStrip, useDisplayFormat, type NodeKind } from '../ui';
-import { failingCells, nullTheme, resultCell } from './cells';
+import { carriedColumns, failingCells, nullTheme, resultCell } from './cells';
 import { gridLabel } from './label';
 import { follow, onlyHere, ScrollSync, supersedeKey, type Pane } from './compare';
 import { HEADER_HEIGHT, headerColors, makeDrawHeader } from './header';
@@ -133,7 +134,12 @@ function Grid({ engine, project, target, columns, pane = 'main', sync, other, on
   const [loaded, setLoaded] = useState(0);
   const [profile, setProfile] = useState<Record<string, ColumnProfile>>({});
   const [total, setTotal] = useState<number | undefined>();
-  const [selection, setSelection] = useState<GridSelection>(EMPTY_SELECTION);
+  // In the table layout the columns being worked on stay selected from one result to the next, so the steps
+  // suggested for them can be applied one after another; a column the new result lacks drops out.
+  const [carried] = useState(() => (main && useLayout.getState().layout === 'table' ? carriedColumns(useSession.getState().selectedColumns, columns.map((c) => c.name)) : []));
+  const [selection, setSelection] = useState<GridSelection>(() =>
+    carried.length ? { columns: carried.reduce((sel, i) => sel.add(i), CompactSelection.empty()), rows: CompactSelection.empty() } : EMPTY_SELECTION,
+  );
   const [spot, setSpot] = useState({ x: 0, y: 0 });
   const themeTick = useThemeTick();
   const names = useMemo(() => columns.map((c) => c.name), [columns]);
@@ -176,7 +182,7 @@ function Grid({ engine, project, target, columns, pane = 'main', sync, other, on
     const off = loader.subscribe(() => setLoaded(loader.loadedRows));
     if (main) {
       useResultsStore.getState().set({ rows: undefined, cols: columns.length, ms: undefined, profile: undefined });
-      useSession.getState().setSelectedColumns([]);
+      useSession.getState().setSelectedColumns(carried.map((i) => columns[i]!.name));
     }
     onColumns?.(pane, names);
     void loader.ensure(0, PAGE_SIZE).catch(() => undefined);
