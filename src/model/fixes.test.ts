@@ -30,9 +30,20 @@ describe('placing Fix all’s steps', () => {
     expect(names).toEqual([['removeNonPrinting'], ['trimWhitespace'], ['duplicateRows']]);
   });
 
-  it('with steps stacked, puts them in one new Transform after the source, in order, with no group', () => {
+  it('with steps stacked, puts them at the front of the Transform the source feeds, in order, with no new node or group', () => {
     const p: Project = { ...base(), settings: { ...base().settings, stepsAsNodes: false } };
     const placed = placeFixes(p, 'in', steps, { nodes: ['n1'] })!;
+    expect(placed.nodeIds).toEqual([]);
+    expect(placed.last).toMatchObject({ nodeId: 't', stepIndex: 2 });
+    const t = placed.project.nodes.find((n) => n.id === 't');
+    expect(t?.type === 'transform' && t.steps.map((s) => s.id)).toEqual(['f1', 'f2', 'f3', 'a']);
+    expect(placed.project.groups).toEqual([]);
+  });
+
+  it('with steps stacked and nothing after the source, puts them in one new Transform', () => {
+    const p: Project = { ...base(), settings: { ...base().settings, stepsAsNodes: false } };
+    const alone: Project = { ...p, nodes: p.nodes.filter((n) => n.id !== 't'), edges: [] };
+    const placed = placeFixes(alone, 'in', steps, { nodes: ['n1'] })!;
     expect(placed.nodeIds).toEqual(['n1']);
     expect(placed.last).toMatchObject({ nodeId: 'n1', stepIndex: 2 });
     const n1 = placed.project.nodes.find((n) => n.id === 'n1');

@@ -1,3 +1,4 @@
+import { newProjectSettings } from '../app/layout';
 import { useSession } from '../app/session';
 import { addSource, createProject, newId, useProjectStore, type Project, type Source } from '../model';
 import { openNewProject, useWorkspace } from '../persistence/workspace';
@@ -13,7 +14,7 @@ const pageBase = () => (typeof document !== 'undefined' ? document.baseURI : 'ht
  * served), stacked down the canvas, and the sample's note. The first file is the one viewed.
  */
 export function sampleProject(sample: Sample, base = pageBase(), at = new Date()): Project {
-  let project: Project = { ...createProject(sampleProjectName(sample), at), notes: sample.note };
+  let project: Project = { ...createProject(sampleProjectName(sample), at, newProjectSettings()), notes: sample.note };
   sample.files.forEach(({ file }, i) => {
     const source: Source = {
       id: newId('s'),

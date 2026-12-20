@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useEngineStore } from '../app/engine';
+import { useLayout } from '../app/layout';
 import { useSession } from '../app/session';
 import { withShortcut } from '../app/shortcuts';
 import { upstreamKey, type Condition } from '../compiler';
@@ -29,15 +30,9 @@ import { openTemplateDialog } from '../templates/actions';
 import { buildStep } from './addStep';
 import { useStepColumns, useStepErrors } from './useStepColumns';
 import { NodeDescription } from './NodeDescription';
+import { viewStep } from './viewStep';
 
 const apply = (edit: Parameters<ReturnType<typeof useProjectStore.getState>['apply']>[0]) => useProjectStore.getState().apply(edit);
-
-/** Select a step: the inspector edits it and, unless the table is pinned, the results table shows the data after it. */
-function viewStep(nodeId: string, index: number, step: Step | undefined) {
-  useSession.getState().selectStep(step?.id ?? null);
-  const { history, setView } = useProjectStore.getState();
-  if (!history.present.view.pinned) setView({ viewedNodeId: nodeId, viewedStepIndex: step ? index : undefined });
-}
 
 function AddStepMenu({ node, after }: { node: TransformNode; after: number }) {
   const project = useProject();
@@ -74,7 +69,7 @@ function AddStepMenu({ node, after }: { node: TransformNode; after: number }) {
   );
 }
 
-function StepSettings({ node, index, error }: { node: TransformNode; index: number; error?: string }) {
+export function StepSettings({ node, index, error }: { node: TransformNode; index: number; error?: string }) {
   const project = useProject();
   const step = node.steps[index]!;
   const columns = useStepColumns(project, node.id, index);
@@ -108,6 +103,7 @@ function StepSettings({ node, index, error }: { node: TransformNode; index: numb
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [inputKey],
   );
+  const tableLayout = useLayout((s) => s.layout === 'table');
   return (
     <Section title="Step settings">
       <div className="flex flex-col gap-3" data-testid="step-settings">
@@ -136,7 +132,8 @@ function StepSettings({ node, index, error }: { node: TransformNode; index: numb
         )}
         <StepForm type={step.type} params={step.params} columns={columns} detectDates={detectDates} readPivotValues={readPivotValues} readRows={readRows} onChange={(params) => update({ params, label: labelFor({ ...step, params }) })} />
         <div className="flex flex-wrap gap-2">
-          {index > 0 && (
+          {/* Splitting is about nodes on the canvas; the table layout lists steps and has no nodes to split. */}
+          {index > 0 && !tableLayout && (
             <Button size="sm" variant="ghost" icon="layout" onClick={() => apply((p) => splitNode(p, node.id, index))}>
               Split node here
             </Button>

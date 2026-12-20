@@ -35,7 +35,10 @@ describe('hashBytes without a secure context', () => {
     try {
       expect(await headHash(new Blob([new TextEncoder().encode('abc')]))).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
     } finally {
+      // subtle is a getter on Crypto.prototype, so there is usually no own property to put back: the override is
+      // deleted instead. Left in place it broke whichever test file next used crypto.subtle in the same worker.
       if (original) Object.defineProperty(globalThis.crypto, 'subtle', original);
+      else delete (globalThis.crypto as { subtle?: unknown }).subtle;
     }
   });
 });

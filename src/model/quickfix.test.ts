@@ -62,6 +62,22 @@ describe('placing a quick fix', () => {
     expect(placeStep(view(empty, 't'), fix, 'new')).toMatchObject({ nodeId: 't', stepIndex: 0 });
   });
 
+  it('stacking steps, on a Source the step is the first of the Transform it feeds, and on an Output the last of the one feeding it', () => {
+    const first = placeStep(stacked(view(base(), 'in')), fix, 'new')!;
+    expect(first).toMatchObject({ nodeId: 't', stepIndex: 0 });
+    expect(first.project.nodes.map((n) => n.id)).toEqual(base().nodes.map((n) => n.id));
+    const last = placeStep(stacked(view(base(), 'out')), fix, 'new')!;
+    expect(last).toMatchObject({ nodeId: 't', stepIndex: 2 });
+    const t = last.project.nodes.find((n) => n.id === 't');
+    expect(t?.type === 'transform' && t.steps.map((s) => s.id)).toEqual(['a', 'b', 'fix']);
+  });
+
+  it('stacking steps, a Source that feeds two nodes still gets a Transform of its own', () => {
+    const p = stacked(view(base(), 'in'));
+    const forked = { ...p, edges: [...p.edges, { id: 'fork', from: { nodeId: 'in' }, to: { nodeId: 'out', port: 0 as const } }] };
+    expect(placeStep(forked, fix, 'new')).toMatchObject({ nodeId: 'new', stepIndex: 0 });
+  });
+
   it('does nothing when nothing is viewed', () => {
     expect(placeStep(base(), fix)).toBeUndefined();
   });

@@ -1,0 +1,39 @@
+import { expect, test } from '@playwright/test';
+import { expectRows, fixture } from '../../e2e/helpers/app';
+import { tableLayout } from '../../e2e/helpers/layout';
+import { shot, start } from './helpers';
+
+// The pictures for the page about the table layout, taken as a first visit sees Puddle (the other captures start in
+// the canvas layout: see e2e/helpers/layout.ts).
+test.use({ storageState: tableLayout });
+
+test('the table layout', async ({ page }) => {
+  await start(page);
+  await shot(page, 'table-start');
+
+  await page.getByTestId('welcome-samples').getByTestId('sample-contacts').click();
+  await expectRows(page, 53);
+  await expect(page.getByTestId('findings-headline')).toBeVisible({ timeout: 20_000 });
+  await shot(page, 'table-open');
+
+  await page.getByTestId('findings-headline').getByRole('button', { name: /^Fix/ }).click();
+  await expect(page.getByTestId('fix-receipt')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('fix-receipt').getByRole('button', { name: 'Close the receipt' }).click();
+  const steps = page.getByTestId('table-rail').getByRole('listbox', { name: 'Applied steps' }).getByRole('option');
+  await steps.nth(2).click();
+  await expect(page.getByTestId('step-settings')).toBeVisible();
+  await shot(page, 'table-steps');
+
+  await page.getByTestId('more-menu').click();
+  await expect(page.getByRole('menuitem', { name: /^Canvas layout/ })).toBeVisible();
+  await shot(page, 'table-more');
+  await page.keyboard.press('Escape');
+
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByTestId('more-menu').click();
+  await page.getByRole('menuitem', { name: /^Add a table/ }).click();
+  await (await chooser).setFiles([fixture('shop-orders.csv')]);
+  await expect(page.getByTestId('table-map').locator('.react-flow__node')).toHaveCount(3);
+  await expectRows(page, 5);
+  await shot(page, 'table-map');
+});
