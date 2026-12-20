@@ -3,8 +3,9 @@
 #   docker compose --profile tunnel up -d     # also a Cloudflare Tunnel (needs CLOUDFLARE_TUNNEL_TOKEN)
 #   docker compose --profile runner up -d     # also puddle-run, running the projects in ./projects on their schedules
 #   docker compose --profile connect up -d    # also puddle-connect, reached at /connect/ (needs PUDDLE_CONNECT_TOKEN and PUDDLE_CONNECT_ALLOW)
+#   docker compose --profile autoupdate up -d # also Watchtower, which moves Puddle onto each image CI publishes from main
 # Settings come from the environment or a .env file next to this one: `cp .env.example .env`, whose
-# COMPOSE_PROFILES=tunnel makes plain `docker compose up -d` start cloudflared too. See deploy/README.md.
+# COMPOSE_PROFILES=tunnel,autoupdate makes plain `docker compose up -d` start cloudflared and Watchtower too. See deploy/README.md.
 services:
   puddle:
     # Uses the image built from the Dockerfile (`docker build -t puddle .`), and builds it if it's missing.
@@ -15,6 +16,9 @@ services:
       args:
         FETCH_EXTENSIONS: ${FETCH_EXTENSIONS:-1}
     restart: unless-stopped
+    labels:
+      # The autoupdate profile's Watchtower updates only containers with this label: never cloudflared or the runner.
+      com.centurylinklabs.watchtower.enable: 'true'
     read_only: true
     # nginx keeps its pid and temporary files here.
     tmpfs: [/tmp]
@@ -58,6 +62,8 @@ services:
       context: .
       dockerfile: Dockerfile.connect
     restart: unless-stopped
+    labels:
+      com.centurylinklabs.watchtower.enable: 'true'
     read_only: true
     environment:
       PUDDLE_CONNECT_TOKEN: ${PUDDLE_CONNECT_TOKEN:-}
@@ -79,3 +85,21 @@ services:
     depends_on:
       puddle:
         condition: service_healthy
+
+  # Watchtower follows main: every few minutes it checks the registry for a newer image of each labelled container
+  # (Puddle, and puddle-connect when it runs), and when CI has published one it pulls it, recreates that container on
+  # it and removes the old image. It needs PUDDLE_IMAGE (and PUDDLE_CONNECT_IMAGE) set to the published ghcr.io images;
+  # a locally built image has nothing to pull. The images are public, so no `docker login` is needed.
+  # deploy/README.md, "Updating on its own".
+  watchtower:
+    profiles: [autoupdate]
+    # The maintained fork of containrrr/watchtower, which is archived and too old for current Docker Engine releases.
+    image: ${WATCHTOWER_IMAGE:-nickfedor/watchtower:1.25.1}
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      TZ: ${TZ:-Europe/London}
+      WATCHTOWER_LABEL_ENABLE: 'true'
+      WATCHTOWER_POLL_INTERVAL: ${PUDDLE_UPDATE_INTERVAL:-300}
+      WATCHTOWER_CLEANUP: 'true'

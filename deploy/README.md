@@ -38,12 +38,37 @@ These settings can go in the environment or in a `.env` file next to `compose.ya
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `PUDDLE_IMAGE` | `puddle:latest` | The image to run. Set `ghcr.io/kevinmcaleer/puddle:latest` to run the one CI publishes, and update it with `docker compose pull && docker compose up -d` |
+| `PUDDLE_IMAGE` | `puddle:latest` | The image to run. Set `ghcr.io/kevinmcaleer/puddle:latest` to run the one CI publishes; the `autoupdate` profile keeps it current (see [Updating on its own](#updating-on-its-own)) |
 | `PUDDLE_PORT` | `8088` | The port Puddle answers on, on the host |
 | `FETCH_EXTENSIONS` | `1` | Set `0` to build where extensions.duckdb.org can't be reached (see below) |
-| `COMPOSE_PROFILES` | none (`tunnel` in `.env.example`) | The optional services plain `docker compose up` starts too: `tunnel`, `runner`, `connect`, comma separated |
+| `COMPOSE_PROFILES` | none (`tunnel,autoupdate` in `.env.example`) | The optional services plain `docker compose up` starts too: `tunnel`, `autoupdate`, `runner`, `connect`, comma separated |
 | `CLOUDFLARE_TUNNEL_TOKEN` | none | The tunnel's token, for the `tunnel` profile (see [The tunnel](#the-tunnel)) |
 | `CLOUDFLARED_IMAGE` | `cloudflare/cloudflared:latest` | The cloudflared image; set a release tag to pin it |
+| `PUDDLE_UPDATE_INTERVAL` | `300` | Seconds between Watchtower's checks for a new image, for the `autoupdate` profile |
+| `WATCHTOWER_IMAGE` | `nickfedor/watchtower:1.25.1` | The Watchtower image |
+
+### Updating on its own
+
+With `autoupdate` in `COMPOSE_PROFILES` (the template has it), the stack follows `main`: a merged pull request is live a few minutes later, with no one touching the node.
+
+```
+merge to main -> CI (.github/workflows/ci.yml, job "Publish the image") -> ghcr.io/kevinmcaleer/puddle:latest
+              -> Watchtower on each node (checks every 5 minutes) -> pulls the image, recreates the puddle container
+```
+
+The `watchtower` service ([the maintained fork](https://github.com/nicholas-fedor/watchtower) of containrrr/watchtower, which is archived) checks the registry for a newer image of each container labelled `com.centurylinklabs.watchtower.enable=true`: Puddle, and puddle-connect when the `connect` profile runs. When there is one, it pulls it, recreates that container on it and removes the old image. It never touches cloudflared, the runner or anything else on the host. The images are public, so no `docker login` is needed.
+
+To turn it on for a node that already runs the stack:
+
+1. In `.env`, set `PUDDLE_IMAGE=ghcr.io/kevinmcaleer/puddle:latest` (a locally built `puddle:latest` has nothing to pull) and add `autoupdate` to `COMPOSE_PROFILES`, for example `COMPOSE_PROFILES=tunnel,autoupdate`. For puddle-connect, set `PUDDLE_CONNECT_IMAGE=ghcr.io/kevinmcaleer/puddle-connect:latest` too.
+2. `docker compose pull && docker compose up -d`
+3. Check it: `docker compose logs -f watchtower` shows each check. After the next merge has published, the log says `Found new ghcr.io/kevinmcaleer/puddle:latest image` and `docker compose ps` shows the puddle container's age reset.
+
+Watchtower needs the Docker socket, which gives it control of Docker on that node; that is how it recreates containers. Only run images you trust in this stack.
+
+To hold one build, set `PUDDLE_IMAGE=ghcr.io/kevinmcaleer/puddle:<commit SHA>` (CI tags every image with the commit it was built from) and take `autoupdate` out of `COMPOSE_PROFILES`, then `docker compose up -d --remove-orphans`. Put both back to follow `main` again.
+
+With several nodes, each one's Watchtower updates its own Puddle within one check of the others. Recreating the container takes a few seconds, and Cloudflare sends requests to the other replicas meanwhile. Open browsers keep the version they loaded until the next visit (the service worker revalidates on each load).
 
 ## Scheduled runs (puddle-run)
 
@@ -183,7 +208,7 @@ This works because Puddle is a static site and keeps nothing on the server, so i
 - Run the `runner` profile on one node only, or every schedule runs once per node and their outputs overwrite each other. Leave `runner` out of `COMPOSE_PROFILES` on the others.
 - `connect` (puddle-connect) keeps no state either, so it can run on each node, but give every node the same `PUDDLE_CONNECT_TOKEN` and `PUDDLE_CONNECT_ALLOW`: a browser can reach any replica.
 
-Update the nodes one at a time (`docker compose pull && docker compose up -d` on each), so one is always serving.
+With the `autoupdate` profile the nodes update themselves (see [Updating on its own](#updating-on-its-own)). Without it, update them one at a time (`docker compose pull && docker compose up -d` on each), so one is always serving.
 
 Check that the headers survive the tunnel:
 

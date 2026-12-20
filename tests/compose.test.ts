@@ -5,7 +5,16 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
 
-type Service = { profiles?: string[]; environment?: Record<string, string>; depends_on?: Record<string, unknown> };
+type Service = {
+  profiles?: string[];
+  image?: string;
+  environment?: Record<string, string>;
+  labels?: Record<string, string>;
+  volumes?: string[];
+  depends_on?: Record<string, unknown>;
+};
+
+const WATCHTOWER_LABEL = 'com.centurylinklabs.watchtower.enable';
 
 const text = readFileSync(join(__dirname, '../compose.yaml'), 'utf8');
 const compose = load(text) as { services: Record<string, Service> };
@@ -31,6 +40,23 @@ describe('compose.yaml', () => {
     expect(always).toEqual(['puddle']);
     expect(compose.services.connect!.profiles).toEqual(['connect']);
   });
+
+  it('runs Watchtower behind the autoupdate profile, updating only the labelled containers', () => {
+    const watchtower = compose.services.watchtower!;
+    expect(watchtower.profiles).toEqual(['autoupdate']);
+    // The maintained fork: containrrr/watchtower is archived and cannot talk to current Docker Engine releases.
+    expect(watchtower.image).toMatch(/nickfedor\/watchtower:\d/);
+    expect(watchtower.volumes).toContain('/var/run/docker.sock:/var/run/docker.sock');
+    expect(watchtower.environment?.WATCHTOWER_LABEL_ENABLE).toBe('true');
+    expect(watchtower.environment?.WATCHTOWER_CLEANUP).toBe('true');
+  });
+
+  it('labels Puddle and puddle-connect for updates, and nothing else', () => {
+    const labelled = Object.entries(compose.services)
+      .filter(([, s]) => s.labels?.[WATCHTOWER_LABEL] === 'true')
+      .map(([name]) => name);
+    expect(labelled).toEqual(['puddle', 'connect']);
+  });
 });
 
 describe('.env.example', () => {
@@ -49,6 +75,13 @@ describe('.env.example', () => {
     expect(names).toContain('tunnel');
     expect(names.filter((name) => !profiles.has(name))).toEqual([]);
     expect(compose.services.cloudflared!.profiles).toEqual(['tunnel']);
+  });
+
+  it('updates Puddle on its own with plain `docker compose up`, from the image CI publishes', () => {
+    const names = settings.get('COMPOSE_PROFILES')!.value.split(',').map((p) => p.trim());
+    expect(names).toContain('autoupdate');
+    // Watchtower can only follow an image a registry has: a locally built puddle:latest has nothing to pull.
+    expect(settings.get('PUDDLE_IMAGE')).toEqual({ value: 'ghcr.io/kevinmcaleer/puddle:latest', set: true });
   });
 
   it('gives cloudflared the token and waits for Puddle, which the public hostname reaches as http://puddle:8080', () => {
