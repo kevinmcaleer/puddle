@@ -85,7 +85,7 @@ There are four ways to start from a schema you already have.
 - **Paste DBML.** A file from dbdiagram.io, or any other DBML, can be pasted straight into the editor.
 - **Import SQL.** Paste `CREATE TABLE` statements, or open a `.sql` file: a `pg_dump`, a `mysqldump` or a SQL Server script. Puddle detects which database wrote it (PostgreSQL, MySQL and MariaDB, SQL Server, SQLite or DuckDB), or you can pick one under **Database**. The rows of a dump, written as `INSERT … VALUES` or as a `COPY … FROM stdin` block, become the tables' records, so a Schema table node holds the data the dump held. It says how many tables, refs and rows it found, and lists the statements it skipped, such as `CREATE VIEW`, and anything it read with changes. If the schema already has DBML, **Into the schema** adds the tables to it or replaces it. The imported tables arrive selected on the diagram.
 - **From the project's own nodes.** In {doc}`relationships`, **Open in Schema** writes the project's tables and relationships into the schema as DBML.
-- **From a database.** **Document the schema**, in the database browser or on a connection under **Project › Databases**, reads what the database says about itself (tables, columns with their keys, defaults and not nulls, indexes, foreign keys as refs, enums, and views with their SQL as a note) and writes it into the editor as a table group named after the connection. Your own tables and notes stay as they are. Documenting again replaces what that group held and shows what changed since the last time, and each documenting saves a version labelled with the connection and the day. A source that reads a documented table is checked against it, so its keys and foreign keys become rules, and {doc}`relationships` draws the documented refs between the sources. See {ref}`Databases <sources-databases>`.
+- **From a database.** **Document the schema**, in the database browser or on a connection under **Project › Databases**, reads what the database says about itself (tables, columns with their keys, defaults and not nulls, indexes, foreign keys as refs, enums, and views with their SQL as a note) and writes it into the editor as a table group named after the connection. Your own tables and notes stay as they are. **Show the diagram**, in the database browser once the database is documented, opens the Schema view on a view named after the connection that shows only its tables, so the database's ER diagram is on its own; **Export › DBML…** then gives it to dbdiagram.io. Documenting again replaces what that group held and shows what changed since the last time, and each documenting saves a version labelled with the connection and the day. A source that reads a documented table is checked against it, so its keys and foreign keys become rules, and {doc}`relationships` draws the documented refs between the sources. See {ref}`Databases <sources-databases>`.
 
 ![Import SQL with a PostgreSQL script pasted in: 2 tables, 1 ref and 1 row found](_static/screenshots/schema-import-sql.png)
 
@@ -93,14 +93,15 @@ Everything is read in your browser; nothing is uploaded.
 
 ## Exporting
 
-**Export** offers four formats. The DBML itself is the text in the editor, so to keep it as a `.dbml` file, copy it from there.
+**Export** offers five formats.
 
-![The Export menu: Image, Mermaid, SQL and Docs](_static/screenshots/schema-export-menu.png)
+![The Export menu: Image, Mermaid, DBML, SQL and Docs](_static/screenshots/schema-export-menu.png)
 
 | Export | What you get |
 | --- | --- |
 | Image… | The diagram as drawn in the open view (or just the selected tables) as SVG, PNG or PDF, in the light or dark theme. A PNG can be 1x, 2x or 4x the size on screen, with a transparent background if you like, and **Copy image** puts it on the clipboard. |
 | Mermaid… | The view as a Mermaid `erDiagram`, at its detail level, which GitHub draws inside a `mermaid` code block in a README. |
+| DBML… | The open view as DBML: its tables, the refs between them, and the enums, partials, records and groups they use. **Copy** it into [dbdiagram.io](https://dbdiagram.io/d) or any other DBML viewer to draw the same diagram, or download it as a `.dbml` file named after the project and view. |
 | SQL… | The script that creates the schema in PostgreSQL, MySQL, SQL Server, SQLite or DuckDB, shown before you **Copy** it or **Download schema.sql**. **Include records** adds `INSERT` statements for the DBML's records. |
 | Docs… | One HTML page documenting every table, its columns, keys, indexes and refs, the enums and the groups, with the diagram of each view, a contents list and a search box. It loads nothing from anywhere, so it opens offline and can go on any web server. It can also be written as Markdown with a Mermaid diagram. |
 
