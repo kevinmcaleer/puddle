@@ -70,7 +70,12 @@ test('messy.csv suggests only what holds, and every suggestion added passes', as
   expect(await keys(page)).toEqual(['notEmpty:id', 'inRange:id', 'notEmpty:price', 'readsAs:price', 'noEdgeSpaces:price', 'notEmpty:joined', 'inRange:joined']);
   await expect(suggestion(page, 'inRange:joined')).toContainText('joined runs from 2024-01-31 to 2024-12-25');
 
-  for (let i = 0; i < 7; i++) await suggestions(page).getByRole('button', { name: /^Add suggested rule:/ }).first().click();
+  // One at a time, as a person sees each go: a second click before the list redraws lands on the same suggestion.
+  const add = suggestions(page).getByRole('button', { name: /^Add suggested rule:/ });
+  for (let left = 7; left > 0; left--) {
+    await add.first().click();
+    if (left > 1) await expect(add).toHaveCount(left - 1);
+  }
   await expect(suggestions(page)).toHaveCount(0);
   const rows = page.getByTestId('rules').locator('.ui-rule');
   await expect(rows).toHaveCount(7);
