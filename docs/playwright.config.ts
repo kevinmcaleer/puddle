@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { canvasLayout } from '../e2e/helpers/layout';
 
 // Captures the documentation's screenshots: npm run docs:screenshots. It drives a production build the way the e2e
 // suite does, in Chromium only, at one fixed window size, locale and colour scheme so the pictures stay alike.
@@ -22,6 +23,8 @@ export default defineConfig({
     timezoneId: 'Europe/London',
     serviceWorkers: 'block',
     trace: 'retain-on-failure',
+    // The guide's pictures of the canvas layout; a capture of the table layout asks for it (e2e/helpers/layout.ts).
+    storageState: canvasLayout(`http://localhost:${port}`),
   },
   outputDir: '../test-results/docs',
   webServer: {

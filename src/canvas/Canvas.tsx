@@ -15,7 +15,9 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type FocusEvent } from 'react';
-import { ADD_AFTER_SELECTION, addFiles, addNodeAfterSelection, loadIntoSchemaTable, wireNodes } from '../app/actions';
+import { ADD_AFTER_SELECTION, addFiles, addNodeAfterSelection, loadIntoSchemaTable, pasteFromClipboard, wireNodes } from '../app/actions';
+import { useLayout } from '../app/layout';
+import { openConnectionDialog } from '../connections/dialog';
 import { connectorItems } from '../app/addMenu';
 import { openTemplateDialog } from '../templates/actions';
 import { droppedFiles } from '../sources/handles';
@@ -361,6 +363,7 @@ function useMinimapNeeded() {
 }
 
 export function Canvas({ onAddSource, onLayout }: { onAddSource: () => void; onLayout: () => void }) {
+  const tableLayout = useLayout((s) => s.layout === 'table');
   const minimapNeeded = useMinimapNeeded();
   // The whole project, and the project as the canvas draws it: without the queries listed in the project panel only.
   const whole = useProject();
@@ -650,23 +653,34 @@ export function Canvas({ onAddSource, onLayout }: { onAddSource: () => void; onL
       >
         <Background variant={BackgroundVariant.Dots} gap={16} size={1} color="var(--canvas-dot)" bgColor="var(--surface-canvas)" />
         {minimapNeeded && <MiniMap pannable zoomable ariaLabel="Minimap" />}
-        <Controls showInteractive={false}>
+        {/* The table layout's start screen is the drop zone alone: there is nothing to zoom or lay out yet. */}
+        {!(tableLayout && project.nodes.length === 0) && <Controls showInteractive={false}>
           <ControlButton onClick={onLayout} disabled={!project.nodes.length} aria-label="Auto layout" title={withShortcut('Auto layout', 'layout')}>
             <Icon name="layout" size={12} />
           </ControlButton>
-        </Controls>
+        </Controls>}
       </ReactFlow>
 
       {project.nodes.length === 0 && (
         <div className="pointer-events-none absolute inset-0 overflow-auto p-4" data-testid="welcome">
           <div className="pointer-events-auto mx-auto flex min-h-full max-w-[920px] flex-wrap content-center items-start justify-center gap-4">
             <div className={`puddle-welcome__drop flex w-[400px] max-w-full flex-col items-center gap-3 rounded-md p-4 text-center ${dropping ? 'is-dropping' : ''}`}>
-              <h2 className="font-display text-title text-ink">Drop a messy file here</h2>
+              <h2 className="font-display text-title text-ink">{tableLayout ? 'Drop a file to tidy it' : 'Drop a messy file here'}</h2>
               <p className="text-ink-muted">
                 {welcomeFormats()}. Or paste rows from the clipboard. Nothing leaves your browser. Projects save the steps, not the data.
               </p>
-              <Button variant="primary" icon="plus" onClick={onAddSource}>Add source</Button>
-              <TourOffer />
+              {tableLayout ? (
+                <div className="flex flex-wrap justify-center gap-2" data-testid="welcome-actions">
+                  <Button variant="primary" icon="source" onClick={onAddSource}>Choose a file</Button>
+                  <Button variant="secondary" icon="paste" onClick={() => void pasteFromClipboard()}>Paste a table</Button>
+                  <Button variant="secondary" icon="database" onClick={() => openConnectionDialog('add')}>Connect a database</Button>
+                </div>
+              ) : (
+                <>
+                  <Button variant="primary" icon="plus" onClick={onAddSource}>Add source</Button>
+                  <TourOffer />
+                </>
+              )}
             </div>
             <div className="w-[440px] max-w-full rounded-md border border-line bg-surface-panel" data-testid="welcome-samples">
               <SamplePicker title="Or start from a sample" compact />

@@ -44,6 +44,16 @@ export function placeStepAt(project: Project, at: StepTarget, step: Step, newNod
     return { project: addStep(project, node.id, step, index), nodeId: node.id, stepIndex: index };
   }
 
+  // A project that stacks its steps keeps one list per table: a step aimed at the node before a Transform is that
+  // Transform's first step, and one aimed at an Output is the last step of the Transform feeding it alone.
+  if (!project.settings.stepsAsNodes) {
+    const next = stackedNeighbour(project, node);
+    if (next) {
+      const index = node.type === 'output' ? next.steps.length : 0;
+      return { project: addStep(project, next.id, step, index), nodeId: next.id, stepIndex: index };
+    }
+  }
+
   // The new node goes in line after `node`, like any node added from the Add menu; one squeezed in between `node`
   // and what it already fed, or before an Output, drops below the line so it's seen to be inserted.
   const outs = node.type === 'output' ? [] : outputEdges(project, node.id);
@@ -61,4 +71,19 @@ export function placeStepAt(project: Project, at: StepTarget, step: Step, newNod
   const added = addNode(project, 'transform', position, input?.from.nodeId, newNodeId);
   const edges = input ? [...added.edges.filter((e) => e.id !== input.id), { id: newId('e'), from: { nodeId: newNodeId }, to: { nodeId: node.id, port: 0 as const } }] : added.edges;
   return { project: addStep({ ...added, edges }, newNodeId, step), nodeId: newNodeId, stepIndex: 0 };
+}
+
+/**
+ * The Transform a step aimed at `node` stacks into: the one `node` feeds and nothing else does (so the step lands
+ * exactly where a new node would), or for an Output the one feeding it and nothing else.
+ */
+function stackedNeighbour(project: Project, node: Project['nodes'][number]) {
+  if (node.type === 'output') {
+    const [input] = inputEdges(project, node.id);
+    const up = input ? nodeById(project, input.from.nodeId) : undefined;
+    return up?.type === 'transform' && outputEdges(project, up.id).length === 1 ? up : undefined;
+  }
+  const outs = outputEdges(project, node.id);
+  const down = outs.length === 1 ? nodeById(project, outs[0]!.to.nodeId) : undefined;
+  return down?.type === 'transform' && inputEdges(project, down.id).length === 1 ? down : undefined;
 }

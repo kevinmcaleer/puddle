@@ -15,6 +15,7 @@ New to Puddle? Read {doc}`getting-started`, which opens a sample and walks throu
 :caption: Using Puddle
 
 getting-started
+table-layout
 sources
 databases
 canvas

@@ -4,6 +4,7 @@ import { useSession } from '../app/session';
 import { dropAllKept } from '../flow/kept';
 import { resetSample } from '../flow/sample';
 import { invalidateCaches } from '../flow/status';
+import { newProjectSettings } from '../app/layout';
 import { createProject, newId, setTakenProjectNames, useProjectStore, type Project } from '../model';
 import { useResultsStore } from '../results/state';
 import { attachProject } from '../sources/attach';
@@ -174,7 +175,7 @@ export async function openProject(id: string) {
 
 export function newProject(name?: string) {
   void flush();
-  return show(createProject(name));
+  return show(createProject(name, undefined, newProjectSettings()));
 }
 
 /**

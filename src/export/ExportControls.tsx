@@ -66,7 +66,7 @@ export function ExportButton({ node, size = 'sm', formats = false }: { node: Out
  * click adds when there is none (see exportFrom). The menu beside it picks the file type. So the way out of Puddle is
  * on screen wherever the data is, without knowing that Output nodes exist.
  */
-export function ExportHereButton({ node, size = 'sm' }: { node: GraphNode; size?: 'sm' | 'md' }) {
+export function ExportHereButton({ node, size = 'sm', primary = false }: { node: GraphNode; size?: 'sm' | 'md'; primary?: boolean }) {
   const project = useProject();
   const status = useNodeStatus(node.id);
   const output = outputAfter(project, node.id);
@@ -75,7 +75,7 @@ export function ExportHereButton({ node, size = 'sm' }: { node: GraphNode; size?
   const title = output ? `Exports through ${output.name}, the Output after this node` : 'Adds an Output after this node and exports it';
   return (
     <span className="inline-flex items-center gap-1" data-testid="export-here">
-      <Button size={size} variant="secondary" icon="export" disabled={disabled} title={title} onClick={() => void exportFrom(node.id)}>
+      <Button size={size} variant={primary ? 'primary' : 'secondary'} icon="export" disabled={disabled} title={title} onClick={() => void exportFrom(node.id)}>
         {busy ? 'Exporting' : 'Export'}
       </Button>
       <Menu

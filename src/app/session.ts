@@ -25,6 +25,12 @@ interface SessionState {
   /** The project panel beside the canvas: shown, hidden, or (null) left to show itself once a query is listed in it only. */
   outlineOpen: boolean | null;
   setOutlineOpen: (open: boolean) => void;
+  /** The table layout's map of the tables: shown, hidden, or (null) left to show itself once there is more than one table. */
+  mapOpen: boolean | null;
+  setMapOpen: (open: boolean) => void;
+  /** In the table layout, the inspector (node, project settings, notes) stands in the step list's place until it is closed. */
+  railInspector: boolean;
+  setRailInspector: (open: boolean) => void;
   /** The right-hand dock (the inspector) is showing; null until it is opened or closed by hand or asked for, when it shows once the project has a node (see inspectorShown). */
   inspectorOpen: boolean | null;
   /** The database browser pane shows this connection in the inspector's place; null shows the inspector. */
@@ -108,6 +114,10 @@ export const useSession = create<SessionState>((set) => ({
   inspectorOpen: null,
   outlineOpen: null,
   setOutlineOpen: (outlineOpen) => set({ outlineOpen }),
+  mapOpen: null,
+  setMapOpen: (mapOpen) => set({ mapOpen }),
+  railInspector: false,
+  setRailInspector: (railInspector) => set({ railInspector }),
   browsingConnectionId: null,
   resultsOpen: true,
   consoleOpen: false,
@@ -133,7 +143,7 @@ export const useSession = create<SessionState>((set) => ({
       const ids = has ? s.selectedNodeIds.filter((x) => x !== id) : [...s.selectedNodeIds, id];
       return { selectedNodeIds: ids, selectedNodeId: has ? (ids.at(-1) ?? null) : id, selectedStepId: null, receiptNodeId: null };
     }),
-  selectStep: (selectedStepId) => set({ selectedStepId }),
+  selectStep: (selectedStepId) => set(selectedStepId ? { selectedStepId, railInspector: false } : { selectedStepId }),
   setSelectedColumns: (selectedColumns) => set({ selectedColumns }),
   notify: (notice) => set({ notice }),
   setInspectorTab: (inspectorTab) => set({ inspectorTab, inspectorOpen: true, browsingConnectionId: null, receiptNodeId: null }),
@@ -146,9 +156,9 @@ export const useSession = create<SessionState>((set) => ({
   setResultsOpen: (resultsOpen) => set({ resultsOpen }),
   setConsoleOpen: (consoleOpen) => set(consoleOpen ? { consoleOpen, resultsOpen: true } : { consoleOpen }),
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
-  requestAddStep: () => set({ addStepPending: true, inspectorOpen: true, inspectorTab: 'node', browsingConnectionId: null }),
+  requestAddStep: () => set({ addStepPending: true, inspectorOpen: true, inspectorTab: 'node', browsingConnectionId: null, railInspector: false }),
   showIssues: (id) =>
-    set((s) => ({ selectedNodeId: id, selectedNodeIds: [id], selectedStepId: s.selectedNodeId === id ? s.selectedStepId : null, inspectorTab: 'node', inspectorOpen: true, browsingConnectionId: null, revealIssues: id, receiptNodeId: null })),
+    set((s) => ({ selectedNodeId: id, selectedNodeIds: [id], selectedStepId: s.selectedNodeId === id ? s.selectedStepId : null, inspectorTab: 'node', inspectorOpen: true, browsingConnectionId: null, revealIssues: id, receiptNodeId: null, railInspector: true })),
   clearRevealIssues: () => set({ revealIssues: null }),
   clearAddStep: () => set({ addStepPending: false }),
   requestAddMenu: () => set({ addMenuPending: true }),

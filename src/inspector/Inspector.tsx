@@ -320,7 +320,7 @@ export function Inspector() {
 }
 
 /** The Node tab: what the selected node is, how it reads or transforms data, and its columns and rules. */
-function NodeInspector({ node }: { node: GraphNode }) {
+export function NodeInspector({ node }: { node: GraphNode }) {
   const project = useProject();
 
   if (node.type === 'transform')

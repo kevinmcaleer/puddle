@@ -4,6 +4,10 @@
 
 Puddle is a web page. Open it in Chrome or Edge for the best experience (Firefox and Safari work too, but can't remember your files between visits). The first time it opens it starts DuckDB, which takes a moment; the status strip at the bottom right shows the DuckDB version once it's ready.
 
+```{note}
+Puddle now opens in the table layout, described in {doc}`table-layout`: the table fills the window with its steps listed beside it. This page and the ones after it show the canvas layout, which is under **More › Canvas layout**. Everything in them works in both; only where things sit on the screen differs.
+```
+
 A new visit opens an empty project with two ways in. Drop a file on the canvas (or press **Add source**): Puddle reads Excel, CSV, JSON, Parquet, Access and most other data files (see {doc}`sources`). Or choose one of the samples beside it, small messy datasets that ship with Puddle.
 
 ![An empty project: a place to drop a file, the samples and the offer of a tour](_static/screenshots/start-empty.png)
