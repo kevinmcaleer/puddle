@@ -14,6 +14,7 @@ import { EXAMPLE_DBML } from './example';
 import { parseDbml } from './parse';
 import { addTable } from './edit';
 import { documentedCover } from '../connections/document';
+import { ExportDbmlDialog } from './ExportDbmlDialog';
 import { ExportDocsDialog } from './ExportDocsDialog';
 import { ExportImageDialog } from './ExportImageDialog';
 import { ExportMermaidDialog } from './ExportMermaidDialog';
@@ -88,7 +89,7 @@ export function SchemaView() {
   const [share, setShare] = useState(editorShare);
   const [caret, setCaret] = useState<number | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
-  const [exporting, setExporting] = useState<'sql' | 'image' | 'mermaid' | 'docs' | null>(null);
+  const [exporting, setExporting] = useState<'sql' | 'image' | 'mermaid' | 'dbml' | 'docs' | null>(null);
   const [sharing, setSharing] = useState(false);
   const [versioning, setVersioning] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -219,6 +220,7 @@ export function SchemaView() {
           items={[
             { label: 'Image…', hint: 'SVG, PNG or PDF of this view', onSelect: () => setExporting('image') },
             { label: 'Mermaid…', hint: 'An erDiagram for a README', onSelect: () => setExporting('mermaid') },
+            { label: 'DBML…', hint: 'For dbdiagram.io or another DBML viewer', onSelect: () => setExporting('dbml') },
             { label: 'SQL…', hint: 'PostgreSQL, MySQL, SQL Server, SQLite or DuckDB', onSelect: () => setExporting('sql') },
             { label: 'Docs…', hint: 'A page documenting every table, or Markdown', onSelect: () => setExporting('docs') },
           ]}
@@ -368,6 +370,7 @@ export function SchemaView() {
       {versioning && <VersionsDialog project={project} apply={apply} onClose={() => setVersioning(false)} />}
       {sharing && <ShareDialog doc={project.schema} onClose={() => setSharing(false)} />}
       {exporting === 'sql' && <ExportSqlDialog schema={schema} onClose={() => setExporting(null)} />}
+      {exporting === 'dbml' && <ExportDbmlDialog schema={shown} only={only} name={view ? `${project.name || 'schema'} ${view.name}` : project.name || 'schema'} onClose={() => setExporting(null)} />}
       {exporting === 'mermaid' && <ExportMermaidDialog schema={shown} detail={view?.detail ?? project.schema.detail} only={only} onClose={() => setExporting(null)} />}
       {exporting === 'image' && (
         <ExportImageDialog

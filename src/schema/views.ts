@@ -139,3 +139,18 @@ export function moveInSchemaView(p: Project, moves: Record<string, Position>): P
     positions: { ...v.positions, ...moves },
   }));
 }
+
+/**
+ * A database's diagram on its own: the view named after the table group a connection was documented into, showing the
+ * group's tables, made when there isn't one and brought up to date when its tables changed, then opened. The project is
+ * unchanged, and no view is made, when the group has no tables.
+ */
+export function openGroupView(p: Project, group: { name: string; tables: { schema: string; name: string }[] }): Project {
+  const tables = group.tables.map((t) => `table:${t.schema}.${t.name}`);
+  if (!tables.length) return p;
+  const view = p.schema.views.find((v) => v.name.toLowerCase() === group.name.toLowerCase());
+  if (!view) return addSchemaView(p, tables, group.name).project;
+  const same = view.tables.length === tables.length && tables.every((t) => view.tables.includes(t));
+  const next = same ? p : withView(p, view.id, (v) => ({ ...v, tables, positions: Object.fromEntries(Object.entries(v.positions).filter(([k]) => tables.includes(k))) }));
+  return openSchemaView(next, view.id);
+}

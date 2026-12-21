@@ -4,6 +4,8 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useSession } from '../app/session';
 import { useProject, useProjectStore, type CatalogTable, type Connection } from '../model';
+import { parseDbml } from '../schema/parse';
+import { openGroupView } from '../schema/views';
 import { addConnectionSources, connectionNeeds, previewTable, readCatalog, tableName } from '../sources/connection';
 import { Banner, Button, columnKind, formatValue, Icon, TextInput, TypeTag } from '../ui';
 import { buildTree, countLabel, filterTree, TABLE_DRAG_TYPE, type TableDrag } from './browserTree';
@@ -108,6 +110,14 @@ function BrowserBody({ connection }: { connection: Connection }) {
   const tree = useMemo(() => buildTree(connection.catalog), [connection.catalog]);
   const shown = useMemo(() => filterTree(tree, search), [tree, search]);
   const all = useMemo(() => tree.flatMap((g) => g.tables), [tree]);
+  const dbml = useProject().schema.dbml;
+  /** The table group this database was documented into, when it was: its diagram can be shown. */
+  const documented = useMemo(() => parseDbml(dbml).schema.groups.find((g) => g.name === connection.name && g.tables.length), [dbml, connection.name]);
+  const showDiagram = () => {
+    if (!documented) return;
+    useProjectStore.getState().apply((p) => openGroupView(p, documented));
+    useSession.getState().setSchemaOpen(true);
+  };
 
   const refresh = () => {
     if (need) return;
@@ -230,6 +240,11 @@ function BrowserBody({ connection }: { connection: Connection }) {
           <Button variant="secondary" icon="schema" title={count ? 'Document the ticked tables into the project’s DBML' : 'Document every table into the project’s DBML'} disabled={!all.length} onClick={() => openDocumentSchema(connection.id, count ? [...picked] : undefined)}>
             {count ? `Document ${count === 1 ? 'the table' : `${count} tables`}` : 'Document the schema'}
           </Button>
+          {documented && (
+            <Button variant="ghost" icon="relationships" title={`The ER diagram of the tables documented from ${connection.name}`} onClick={showDiagram}>
+              Show the diagram
+            </Button>
+          )}
         </div>
         <textarea aria-label="Query" className="ui-input is-mono min-h-[var(--size-row)] w-full resize-y py-1" rows={2} spellCheck={false} placeholder={`A query in ${d.label}’s own SQL`} value={query} onChange={(e) => setQuery(e.target.value)} />
         <div>

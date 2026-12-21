@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createProject, editSchema, parseProject, setSchemaDbml, type Project } from '../model';
 import { layoutDiagram } from './diagram/geometry';
 import { parseDbml } from './parse';
-import { addSchemaView, addToSchemaView, currentView, deleteSchemaView, duplicateSchemaView, hideFromSchemaView, moveInSchemaView, openSchemaView, renameSchemaView, setSchemaDetail, setSchemaZoom, showCanvasInSchema, viewPositions, viewTables } from './views';
+import { addSchemaView, addToSchemaView, currentView, deleteSchemaView, duplicateSchemaView, hideFromSchemaView, moveInSchemaView, openGroupView, openSchemaView, renameSchemaView, setSchemaDetail, setSchemaZoom, showCanvasInSchema, viewPositions, viewTables } from './views';
 
 // Ten tables: orders refs users and products, and each of t1 to t7 refs users.
 const TEN = [
@@ -123,5 +123,36 @@ describe('diagram views', () => {
     const off = showCanvasInSchema(p, false);
     expect(reopen(off).schema.hideCanvas).toBe(true);
     expect(reopen(showCanvasInSchema(off, true)).schema.hideCanvas).toBeUndefined();
+  });
+});
+
+describe('openGroupView', () => {
+  const shop = { name: 'Shop', tables: [{ schema: 'public', name: 'users' }, { schema: 'public', name: 'orders' }] };
+
+  it('makes a view named after a documented database, showing its tables, and opens it', () => {
+    const p = openGroupView(project(), shop);
+    const view = currentView(p.schema)!;
+    expect(view.name).toBe('Shop');
+    expect(view.tables).toEqual([T('users'), T('orders')]);
+  });
+
+  it('opens the same view again, brought up to date when the database gained or lost tables', () => {
+    const first = openGroupView(project(), shop);
+    const id = first.schema.view;
+    const moved = moveInSchemaView(first, { [T('users')]: { x: 10, y: 20 }, [T('orders')]: { x: 30, y: 40 } });
+    const elsewhere = openSchemaView(moved, undefined);
+    const again = openGroupView(elsewhere, { name: 'shop', tables: [{ schema: 'public', name: 'users' }, { schema: 'public', name: 'products' }] });
+    expect(again.schema.views).toHaveLength(1);
+    expect(again.schema.view).toBe(id);
+    const view = currentView(again.schema)!;
+    expect(view.tables).toEqual([T('users'), T('products')]);
+    expect(Object.keys(view.positions)).toEqual([T('users')]);
+    // Nothing changed: only opened.
+    expect(openGroupView(openSchemaView(again, undefined), { name: 'Shop', tables: [{ schema: 'public', name: 'users' }, { schema: 'public', name: 'products' }] }).schema.views).toBe(again.schema.views);
+  });
+
+  it('leaves the project as it is for a group with no tables', () => {
+    const p = project();
+    expect(openGroupView(p, { name: 'Empty', tables: [] })).toBe(p);
   });
 });
