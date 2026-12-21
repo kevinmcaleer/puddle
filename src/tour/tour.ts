@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { useSession } from '../app/session';
 import { useProjectStore } from '../model';
 import { openSample } from '../samples/open';
-import { TOUR_STOPS } from './stops';
+import { tourStops } from './stops';
 
 const KEY = 'puddle.tour';
 
@@ -33,7 +33,7 @@ export function readProgress(storage: Storage | undefined = local()): TourProgre
     const raw = storage?.getItem(KEY);
     if (!raw) return FRESH;
     const v = JSON.parse(raw) as Partial<TourProgress>;
-    const stop = typeof v.stop === 'number' && Number.isInteger(v.stop) ? Math.max(0, Math.min(v.stop, TOUR_STOPS.length - 1)) : 0;
+    const stop = typeof v.stop === 'number' && Number.isInteger(v.stop) ? Math.max(0, Math.min(v.stop, tourStops().length - 1)) : 0;
     return { offered: v.offered === true, stop, finished: v.finished === true };
   } catch {
     return FRESH;
@@ -87,7 +87,7 @@ export async function startTour(from = 0) {
 }
 
 export function goToStop(stop: number) {
-  const s = Math.max(0, Math.min(stop, TOUR_STOPS.length - 1));
+  const s = Math.max(0, Math.min(stop, tourStops().length - 1));
   writeProgress({ stop: s });
   useTour.setState({ stop: s });
 }
@@ -96,7 +96,7 @@ export function goToStop(stop: number) {
 export function endTour() {
   const { stop, projectId } = useTour.getState();
   if (!projectId) return;
-  writeProgress(stop === TOUR_STOPS.length - 1 ? { finished: true, stop: 0 } : { stop });
+  writeProgress(stop === tourStops().length - 1 ? { finished: true, stop: 0 } : { stop });
   useTour.setState({ projectId: null });
 }
 

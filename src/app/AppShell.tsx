@@ -35,7 +35,7 @@ import { useRewrittenSources } from '../sources/rewrite';
 import { useXmlSources } from '../sources/xml';
 import { openUserGuide, startTaxiTutorial } from '../samples/open';
 import { Tour } from '../tour/Tour';
-import { TOUR_STOPS } from '../tour/stops';
+import { tourStops } from '../tour/stops';
 import { canResume, readProgress, startTourSafely, useTour } from '../tour/tour';
 import { FormatDialog } from '../sources/FormatDialog';
 import { UrlDialog } from '../sources/UrlDialog';
@@ -72,6 +72,7 @@ import { SyncConflictBanner } from '../sync/SyncDialogs';
 import { inspectorShown, useSession } from './session';
 import { afterSelection, nodeItems } from './addMenu';
 import { useLayout } from './layout';
+import { TableMap } from './TableMap';
 import { TableRail } from './TableRail';
 import { droppedFiles } from '../sources/handles';
 import { showView } from './views';
@@ -206,7 +207,7 @@ function HelpMenu() {
       items={[
         { label: 'User guide', icon: 'notes', onSelect: openUserGuide },
         { label: 'Start the taxi tutorial', icon: 'source', onSelect: () => void startTaxiTutorial() },
-        ...(resume != null ? [{ label: 'Resume the tour', icon: 'info' as const, hint: `Stop ${resume + 1} of ${TOUR_STOPS.length}`, onSelect: () => startTourSafely(resume) }] : []),
+        ...(resume != null ? [{ label: 'Resume the tour', icon: 'info' as const, hint: `Stop ${resume + 1} of ${tourStops().length}`, onSelect: () => startTourSafely(resume) }] : []),
         { label: 'Take the tour', icon: 'info', onSelect: () => startTourSafely() },
         { label: 'Keyboard shortcuts', icon: 'keyboard', shortcut: shortcutText('help'), onSelect: () => useSession.getState().setShortcutsOpen(true) },
       ]}
@@ -432,6 +433,7 @@ export function AppShell() {
     { label: 'Templates', icon: 'template', hint: 'Saved steps', group: 'Project', onSelect: openTemplates },
     { label: 'Settings', icon: 'transform', group: 'Project', onSelect: () => openRail('project') },
     { label: 'Canvas layout', icon: 'layout', hint: 'Every step a node', group: 'Project', onSelect: () => useLayout.getState().setLayout('canvas') },
+    { label: 'Take the tour', icon: 'info', group: 'Help', onSelect: () => startTourSafely() },
     { label: 'User guide', icon: 'notes', group: 'Help', onSelect: openUserGuide },
     { label: 'Start the taxi tutorial', icon: 'source', group: 'Help', onSelect: () => void startTaxiTutorial() },
     { label: 'Keyboard shortcuts', icon: 'keyboard', shortcut: shortcutText('help'), group: 'Help', onSelect: () => session().setShortcutsOpen(true) },
@@ -563,10 +565,10 @@ export function AppShell() {
 
         {tableBody ? (
           hasNodes ? (
-            <div className="grid min-h-0" style={{ gridTemplateRows: mapShown ? 'minmax(180px, 30%) minmax(0, 1fr)' : 'minmax(0, 1fr)' }}>
+            <div className="grid min-h-0" style={{ gridTemplateRows: mapShown ? 'auto minmax(0, 1fr)' : 'minmax(0, 1fr)' }}>
               {mapShown && (
                 <div className="relative min-h-0 border-b border-line" data-testid="table-map" aria-label="Map of the tables">
-                  <Canvas onAddSource={chooseFiles} onLayout={layoutFlow} />
+                  <TableMap />
                   <div className="absolute right-3 top-3 z-panel">
                     <Button size="sm" variant="secondary" onClick={() => session().setMapOpen(false)}>Hide map</Button>
                   </div>
