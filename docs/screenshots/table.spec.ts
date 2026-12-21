@@ -74,3 +74,24 @@ test('the tour of the table layout', async ({ page }) => {
   await expect(tour).toHaveAttribute('data-stop', 'steps');
   await shot(page, 'table-tour');
 });
+
+test('a column from examples', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('welcome-samples').getByTestId('sample-contacts').click();
+  await expectRows(page, 53);
+  await expect(page.getByTestId('findings-headline')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('findings-headline').getByRole('button', { name: 'Dismiss' }).click();
+
+  const box = (await page.getByTestId('results-table').boundingBox())!;
+  await page.mouse.click(box.x + 80, box.y + 20);
+  await page.getByTestId('suggest-more').click();
+  await page.getByLabel('Search steps for these columns').fill('examples');
+  await page.getByRole('menuitem', { name: /^Column from examples/ }).click();
+  const wanted = page.getByTestId('examples-editor').getByTestId('example-row').getByRole('textbox');
+  await wanted.first().fill('Patel, A.');
+  await wanted.first().press('Enter');
+  await expect(page.getByTestId('examples-status')).toContainText('Built from');
+  await expect(wanted.nth(1)).toHaveAttribute('placeholder', 'Nguyen, B.');
+  await page.getByTestId('examples-status').scrollIntoViewIfNeeded();
+  await shot(page, 'table-examples');
+});

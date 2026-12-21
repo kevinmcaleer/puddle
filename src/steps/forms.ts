@@ -53,6 +53,8 @@ type FieldKind =
   | { key: string; label: string; kind: 'pivot'; hint?: string }
   /** How many rows Transpose was set up for, with a way to read them again. */
   | { key: string; label: string; kind: 'transposeRows'; hint?: string }
+  /** The rows a column is worked out from, each with the value wanted: edits the step's examples and what they come to. */
+  | { key: string; label: string; kind: 'examples'; hint?: string }
   /** Another node on the canvas (rules that read one): its id. */
   | { key: string; label: string; kind: 'node'; hint?: string }
   /** A column of the node picked in the field named by `node`. */

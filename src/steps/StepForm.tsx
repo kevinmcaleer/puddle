@@ -4,6 +4,7 @@ import type { Detection } from '../dates';
 import { CommitInput } from './CommitInput';
 import { Conditions, type Condition } from './Conditions';
 import { DateFormatsInput } from './DateFormatsInput';
+import { ExamplesEditor, type ReadExampleRows } from './ExamplesEditor';
 import { ExpressionInput } from './ExpressionInput';
 import { PivotEditor, type ReadPivotValues } from './PivotEditor';
 import { TransposeRows, type ReadTransposeRows } from './TransposeRows';
@@ -103,6 +104,7 @@ function FieldInput({
   error,
   detectDates,
   readRows,
+  readExampleRows,
   onChange,
   onParams,
 }: {
@@ -114,6 +116,7 @@ function FieldInput({
   error?: string;
   detectDates?: (column: string, locale?: string) => Promise<Detection>;
   readRows?: ReadTransposeRows;
+  readExampleRows?: ReadExampleRows;
   onChange: (v: unknown) => void;
   /** For fields that set several settings at once. */
   onParams: (params: Params) => void;
@@ -198,6 +201,8 @@ function FieldInput({
     }
     case 'transposeRows':
       return <TransposeRows params={params} columns={columns} read={readRows} onChange={onParams} />;
+    case 'examples':
+      return <ExamplesEditor params={params} columns={columns} read={readExampleRows} onChange={onParams} />;
   }
 }
 
@@ -240,6 +245,7 @@ export function FormFields({
   readPivotValues,
   nodes,
   readRows,
+  readExampleRows,
   onChange,
   testId,
 }: {
@@ -252,6 +258,7 @@ export function FormFields({
   /** Other nodes, for fields that pick one (rules that read another node). */
   nodes?: OtherNode[];
   readRows?: ReadTransposeRows;
+  readExampleRows?: ReadExampleRows;
   onChange: (params: Params) => void;
   testId?: string;
 }) {
@@ -273,6 +280,7 @@ export function FormFields({
               error={errors[f.key]}
               detectDates={detectDates}
               readRows={readRows}
+              readExampleRows={readExampleRows}
               onChange={(v) => onChange({ ...params, [f.key]: v, ...(f.kind === 'node' ? columnsOfNode(fields, f.key) : {}) })}
               onParams={onChange}
             />
@@ -303,6 +311,7 @@ export function StepForm({
   detectDates,
   readPivotValues,
   readRows,
+  readExampleRows,
   onChange,
 }: {
   type: string;
@@ -311,6 +320,7 @@ export function StepForm({
   detectDates?: (column: string, locale?: string) => Promise<Detection>;
   readPivotValues?: ReadPivotValues;
   readRows?: ReadTransposeRows;
+  readExampleRows?: ReadExampleRows;
   onChange: (params: Params) => void;
 }) {
   const form = stepForm(type);
@@ -325,6 +335,7 @@ export function StepForm({
       detectDates={detectDates}
       readPivotValues={readPivotValues}
       readRows={readRows}
+      readExampleRows={readExampleRows}
       onChange={onChange}
     />
   );

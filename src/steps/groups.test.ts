@@ -12,6 +12,6 @@ describe('step groups', () => {
       .filter((f) => f.newColumn)
       .map((f) => f.type)
       .sort();
-    expect(adds).toEqual(['addColumn', 'addIndex', 'dateDifference', 'duplicateColumn', 'extractDatePart', 'textLength']);
+    expect(adds).toEqual(['addColumn', 'addIndex', 'columnFromExamples', 'dateDifference', 'duplicateColumn', 'extractDatePart', 'textLength']);
   });
 });

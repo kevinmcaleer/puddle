@@ -45,6 +45,19 @@ Click the quality bar at the foot of a column's header, or **Values** among the 
 
 Each change is an ordinary **Replace values** step in the list (see {doc}`cleaning`), so it runs again on next month's file. **Back to the steps** returns to the list.
 
+## A column from examples
+
+When the column you want is made of pieces of the others, such as a surname and an initial from a full name, show Puddle what you want and let it work out how. Choose **Column from examples** under **More steps** for a selected column, or under **Add a step**. The step joins the list, and its settings show the first rows of the table, each with a box.
+
+![A column from examples: one value typed, the rest worked out](_static/screenshots/table-examples.png)
+
+- Type the value you want for one row and press Enter. Puddle finds the simplest way to get it from that row: whole columns, words or other pieces of them, their first or last characters, capitals or lower case, and any text between. The new column fills in the table, and the other boxes show in grey what their rows get.
+- If a row gets the wrong value, type the right one in its box. Every example has to hold, so each one narrows the rule down.
+- Under the boxes Puddle says how the column is built, such as **Built from last word of full_name, then ", ", then first character of full_name**.
+- If nothing in the row explains what you typed, Puddle says so and leaves the column empty until an example is changed or cleared.
+
+The examples are kept with the step, so you can come back and change them. The rule runs on every row, and on next month's file.
+
 ## Export
 
 **Export** at the top right downloads the table as it ends, whichever step you are looking at. The arrow beside it chooses another file type (see {doc}`exporting`).

@@ -1,4 +1,5 @@
 export { defineStep, stepDef, stepParams, stepTypes, type StepContext, type StepDef } from './registry';
+export { columnFromExamples, Example, ExamplePart, examplePartsSql, type ExamplePick } from './examples';
 export { changeCase, removeColumns, renameColumns, trimWhitespace } from './basic';
 export {
   addColumn,
