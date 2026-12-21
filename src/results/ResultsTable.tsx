@@ -2,6 +2,7 @@ import { CompactSelection, DataEditor, type CellClickedEventArgs, type DataEdito
 import '@glideapps/glide-data-grid/dist/index.css';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useEngineStore } from '../app/engine';
+import { useLayout } from '../app/layout';
 import { useSession } from '../app/session';
 import { useTheme } from '../app/theme';
 import { compileDisplayPage, compileProfile, compileTypeSniff, LOAD_FAILURES, PAGE_SIZE, ruleColumns, upstreamKey, type Target } from '../compiler';
@@ -10,7 +11,7 @@ import { runAgain } from '../flow/rerun';
 import { countRows, schemaCacheFor, useNodeStatus } from '../flow/status';
 import { nodeById, type ColumnSchema, type Project } from '../model';
 import { Banner, Button, columnKind, glideTheme, Icon, NODE_KIND, StatusStrip, useDisplayFormat, type NodeKind } from '../ui';
-import { failingCells, nullTheme, resultCell } from './cells';
+import { carriedColumns, failingCells, nullTheme, resultCell } from './cells';
 import { gridLabel } from './label';
 import { follow, onlyHere, ScrollSync, supersedeKey, type Pane } from './compare';
 import { HEADER_HEIGHT, headerColors, makeDrawHeader } from './header';
@@ -97,6 +98,9 @@ function Stopped() {
   );
 }
 
+/** The height of the strip at a header's foot, around its quality bar, that opens the column's values. */
+const VALUES_ZONE = 14;
+
 const EMPTY_SELECTION: GridSelection = { columns: CompactSelection.empty(), rows: CompactSelection.empty() };
 
 /**
@@ -133,7 +137,12 @@ function Grid({ engine, project, target, columns, pane = 'main', sync, other, on
   const [loaded, setLoaded] = useState(0);
   const [profile, setProfile] = useState<Record<string, ColumnProfile>>({});
   const [total, setTotal] = useState<number | undefined>();
-  const [selection, setSelection] = useState<GridSelection>(EMPTY_SELECTION);
+  // In the table layout the columns being worked on stay selected from one result to the next, so the steps
+  // suggested for them can be applied one after another; a column the new result lacks drops out.
+  const [carried] = useState(() => (main && useLayout.getState().layout === 'table' ? carriedColumns(useSession.getState().selectedColumns, columns.map((c) => c.name)) : []));
+  const [selection, setSelection] = useState<GridSelection>(() =>
+    carried.length ? { columns: carried.reduce((sel, i) => sel.add(i), CompactSelection.empty()), rows: CompactSelection.empty() } : EMPTY_SELECTION,
+  );
   const [spot, setSpot] = useState({ x: 0, y: 0 });
   const themeTick = useThemeTick();
   const names = useMemo(() => columns.map((c) => c.name), [columns]);
@@ -176,11 +185,11 @@ function Grid({ engine, project, target, columns, pane = 'main', sync, other, on
     const off = loader.subscribe(() => setLoaded(loader.loadedRows));
     if (main) {
       useResultsStore.getState().set({ rows: undefined, cols: columns.length, ms: undefined, profile: undefined });
-      useSession.getState().setSelectedColumns([]);
+      useSession.getState().setSelectedColumns(carried.map((i) => columns[i]!.name));
     }
     onColumns?.(pane, names);
     void loader.ensure(0, PAGE_SIZE).catch(() => undefined);
-    countRows(engine, project, target.nodeId, target.stepIndex, target.failingRuleId).then(
+    countRows(engine, project, target.nodeId, target.stepIndex, target.failingRuleId, target.only).then(
       (n) => {
         if (!live) return;
         setTotal(n);
@@ -298,6 +307,8 @@ function Grid({ engine, project, target, columns, pane = 'main', sync, other, on
   };
   // The chevron drawn at the header's right edge opens the same menu, under the header.
   const onHeaderClicked = (col: number, e: HeaderClickedEventArgs) => {
+    // In the table layout the quality bar along the header's foot lists the column's values beside the table.
+    if (e.localEventY > HEADER_HEIGHT - VALUES_ZONE && columns[col] && useLayout.getState().layout === 'table') return useSession.getState().setValuesColumn(columns[col]!.name);
     if (e.localEventX < e.bounds.width - 24 || e.localEventY > HEADER_HEIGHT - 8) return;
     openMenu(col, { x: e.bounds.x + e.bounds.width - 24, y: e.bounds.y + e.bounds.height });
   };
@@ -393,6 +404,7 @@ function Grid({ engine, project, target, columns, pane = 'main', sync, other, on
 export function ResultsTable({ project }: { project: Project }) {
   const engine = useEngineStore((s) => s.engine);
   const nodeId = project.view.viewedNodeId;
+  const filter = useSession((s) => s.valueFilter);
 
   useEffect(() => {
     if (!nodeId) useResultsStore.getState().set({ rows: undefined, cols: undefined, ms: undefined });
@@ -404,7 +416,9 @@ export function ResultsTable({ project }: { project: Project }) {
         <Banner tone="info" title="No data yet">Click a node to show its data here.</Banner>
       </div>
     );
-  const target: Target = { nodeId, stepIndex: project.view.viewedStepIndex, failingRuleId: project.view.failingRuleId };
+  // One value of a column picked in the values list shows only its rows, while the same place in the flow is in view.
+  const only = filter && filter.nodeId === nodeId && filter.stepIndex === project.view.viewedStepIndex && !project.view.failingRuleId ? { column: filter.column, value: filter.value } : undefined;
+  const target: Target = { nodeId, stepIndex: project.view.viewedStepIndex, failingRuleId: project.view.failingRuleId, only };
   const compared = comparedNode(project);
   if (!compared) return <NodeResult engine={engine} project={project} target={target} />;
   return <Compare engine={engine} project={project} target={target} compareId={compared.id} />;

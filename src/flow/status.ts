@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { compile, CompileError, compileCount, compileLoadCheck, describeFailure, SchemaCache, UnwiredError, upstreamKey, withFileNames, writtenSql, writtenSqlErrorLine } from '../compiler';
+import { compile, CompileError, compileCount, type Target, compileLoadCheck, describeFailure, SchemaCache, UnwiredError, upstreamKey, withFileNames, writtenSql, writtenSqlErrorLine } from '../compiler';
 import { EngineError, tableRows, toEngineError, type EngineClient } from '../engine';
 import { inputEdges, topoSort, type ColumnSchema, type GraphNode, type Port, type Project } from '../model';
 
@@ -68,8 +68,8 @@ export function schemaCacheFor(engine: EngineClient): SchemaCache {
  * background priority. A node that no longer compiles rejects: the results table can still be showing it for a moment
  * after an edit breaks it, and its effects only expect a rejection.
  */
-export function countRows(engine: EngineClient, project: Project, nodeId: string, stepIndex?: number, failingRuleId?: string): Promise<number> {
-  const target = { nodeId, stepIndex, failingRuleId };
+export function countRows(engine: EngineClient, project: Project, nodeId: string, stepIndex?: number, failingRuleId?: string, only?: Target['only']): Promise<number> {
+  const target = { nodeId, stepIndex, failingRuleId, only };
   const key = upstreamKey(project, target);
   let hit = counts.get(key);
   if (!hit) {

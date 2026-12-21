@@ -28,6 +28,8 @@ export interface Target {
   stepIndex?: number;
   /** Only the rows of the node's output that fail this rule of the node. */
   failingRuleId?: string;
+  /** Only the rows where this column, read as text, is this value (null: is empty). For looking, never for a step. */
+  only?: { column: string; value: string | null };
 }
 
 export interface Compiled {
@@ -435,6 +437,12 @@ export function compile(project: Project, target: Target, options: CompileOption
     ctes.push(`${name} AS (SELECT * EXCLUDE (${pass}) FROM (SELECT *, (${rulePredicate(rule, ruleContext(project))}) AS ${pass} FROM ${output}) WHERE NOT coalesce(${pass}, false))`);
     output = name;
   }
+  if (target.only) {
+    const name = ident(`n_${node.id}_only`);
+    const col = ident(target.only.column);
+    ctes.push(`${name} AS (SELECT * FROM ${output} WHERE ${target.only.value == null ? `${col} IS NULL` : `CAST(${col} AS VARCHAR) = ${str(target.only.value)}`})`);
+    output = name;
+  }
   const sql = ctes.length ? `WITH ${ctes.join(',\n  ')}\nSELECT * FROM ${output}` : `SELECT * FROM ${output}`;
   return { sql, output, nodeIds: order };
 }
@@ -529,7 +537,7 @@ export function upstreamKey(project: Project, target: Target): string {
     })
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   const failing = target.failingRuleId ? nodeById(project, target.nodeId)?.rules.find((r) => r.id === target.failingRuleId) : undefined;
-  return hashValue({ target: [target.nodeId, target.stepIndex ?? null], nodes, ...(target.failingRuleId ? { failing: failing ? [failing.type, failing.params, refKeys(project, failing)] : target.failingRuleId } : {}) });
+  return hashValue({ target: [target.nodeId, target.stepIndex ?? null], nodes, ...(target.failingRuleId ? { failing: failing ? [failing.type, failing.params, refKeys(project, failing)] : target.failingRuleId } : {}), ...(target.only ? { only: [target.only.column, target.only.value] } : {}) });
 }
 
 /** The project with every source read in full: exports, and the other nodes rules read, never use the sample. */

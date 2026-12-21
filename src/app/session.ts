@@ -30,6 +30,12 @@ interface SessionState {
   setMapOpen: (open: boolean) => void;
   /** In the table layout, the inspector (node, project settings, notes) stands in the step list's place until it is closed. */
   railInspector: boolean;
+  /** The column whose values are listed in the step list's place (table layout), or null. */
+  valuesColumn: string | null;
+  /** Rows shown for one value of a column, at one place in the flow: a way of looking, never saved. */
+  valueFilter: { nodeId: string; stepIndex?: number; column: string; value: string | null } | null;
+  setValuesColumn: (column: string | null) => void;
+  setValueFilter: (filter: SessionState['valueFilter']) => void;
   setRailInspector: (open: boolean) => void;
   /** The right-hand dock (the inspector) is showing; null until it is opened or closed by hand or asked for, when it shows once the project has a node (see inspectorShown). */
   inspectorOpen: boolean | null;
@@ -117,6 +123,10 @@ export const useSession = create<SessionState>((set) => ({
   mapOpen: null,
   setMapOpen: (mapOpen) => set({ mapOpen }),
   railInspector: false,
+  valuesColumn: null,
+  valueFilter: null,
+  setValuesColumn: (valuesColumn) => set(valuesColumn ? { valuesColumn, railInspector: false, receiptNodeId: null } : { valuesColumn, valueFilter: null }),
+  setValueFilter: (valueFilter) => set({ valueFilter }),
   setRailInspector: (railInspector) => set({ railInspector }),
   browsingConnectionId: null,
   resultsOpen: true,

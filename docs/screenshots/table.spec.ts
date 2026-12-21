@@ -37,3 +37,27 @@ test('the table layout', async ({ page }) => {
   await expectRows(page, 5);
   await shot(page, 'table-map');
 });
+
+test('steps for a column and its values', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('welcome-samples').getByTestId('sample-contacts').click();
+  await expectRows(page, 53);
+  await expect(page.getByTestId('findings-headline')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('findings-headline').getByRole('button', { name: 'Dismiss' }).click();
+
+  // The city column: its header is the fourth.
+  const box = (await page.getByTestId('results-table').boundingBox())!;
+  await page.mouse.click(box.x + 440, box.y + 20);
+  await expect(page.getByTestId('suggestions')).toHaveAttribute('data-columns', 'city');
+  await shot(page, 'table-suggest');
+
+  await page.getByTestId('suggestions').locator('.ui-chip').first().click();
+  await expect(page.getByTestId('preview-summary')).toContainText('Nothing is changed until you apply it.', { timeout: 20_000 });
+  await shot(page, 'table-preview');
+  await page.getByTestId('step-preview').getByRole('button', { name: 'Cancel' }).click();
+
+  await page.getByTestId('suggest-values').click();
+  await expect(page.getByTestId('values-list')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('values-list').getByRole('option').first().click();
+  await shot(page, 'table-values');
+});

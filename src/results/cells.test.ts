@@ -1,5 +1,5 @@
 import { GridCellKind } from '@glideapps/glide-data-grid';
-import { nullTheme, resultCell } from './cells';
+import { carriedColumns, nullTheme, resultCell } from './cells';
 
 const subtle = nullTheme({ textLight: 'grey', baseFontStyle: '12px' });
 
@@ -28,5 +28,12 @@ describe('result cells in a display locale', () => {
     expect(resultCell('2026-12-31', 'date', subtle, de)).toMatchObject({ data: '2026-12-31', displayData: '31.12.2026', copyData: '2026-12-31' });
     expect(resultCell('1234', 'text', subtle, de)).toMatchObject({ displayData: '1234' });
     expect(resultCell(null, 'decimal', subtle, de)).toMatchObject({ displayData: 'empty', copyData: '' });
+  });
+});
+
+describe('carriedColumns', () => {
+  it('finds the selected columns in the new result, in its order, without the ones it lacks', () => {
+    expect(carriedColumns(['city', 'name', 'gone'], ['id', 'name', 'city'])).toEqual([1, 2]);
+    expect(carriedColumns([], ['id'])).toEqual([]);
   });
 });

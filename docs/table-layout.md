@@ -23,6 +23,28 @@ The panel beside the table is the **Steps** list. It starts with one line, **Ope
 - Drag a step to reorder it, or press Delete on it to remove it. **Undo** in the toolbar takes back either.
 - The first line shows the file's issues. **Name, columns and how it is read** under them opens the file's details, with its read options; **Back to the steps** returns to the list.
 
+## Steps for a column
+
+Select a column by clicking its header (Ctrl+click adds more). Above the table Puddle offers up to four steps that fit it. The fixes for what it found wrong in that column come first, each with the number of cells it touches; the everyday steps for the column's type fill the rest. **More steps** lists every other step for the column, with a search.
+
+![The steps offered for the selected column](_static/screenshots/table-suggest.png)
+
+Choosing a step shows what it would do before anything changes: the commonest old and new values, how many cells change and how many rows go. **Apply** adds the step; **Cancel** leaves the table as it was. The column stays selected, so you can go on to the next step for it.
+
+![A step previewed: old and new values, and how many cells change](_static/screenshots/table-preview.png)
+
+## A column's values
+
+Click the quality bar at the foot of a column's header, or **Values** among the steps offered for one selected column, to list the column's values in place of the steps, each with the number of rows that have it.
+
+![The values of a column, with likely duplicates offered as merges](_static/screenshots/table-values.png)
+
+- Click a value to see only its rows in the table. The title above the table says which value is showing; **Show all rows** brings the rest back. Nothing is added to the steps by looking.
+- With a value picked, type what it should be and choose **Change**: every cell with exactly that value changes. Leave the box blank to empty the cells.
+- **Probably the same** lists values that look like one value written more than one way: spellings that differ only in capitals or spaces, and likely misspellings. **Merge** folds the rarer spelling into the commoner one; **Merge all** does every one in a single undo step.
+
+Each change is an ordinary **Replace values** step in the list (see {doc}`cleaning`), so it runs again on next month's file. **Back to the steps** returns to the list.
+
 ## Export
 
 **Export** at the top right downloads the table as it ends, whichever step you are looking at. The arrow beside it chooses another file type (see {doc}`exporting`).

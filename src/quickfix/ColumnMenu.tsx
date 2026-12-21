@@ -57,7 +57,7 @@ export function ColumnMenu({ request, available, onClose }: { request: ColumnMen
 }
 
 /** Replace values: what to find (a value, or empty values) and what goes in its place, for the menu's columns. */
-function ReplaceValuesDialog({ ctx, find, onClose }: { ctx: ColumnMenuContext; find: string | null; onClose: () => void }) {
+export function ReplaceValuesDialog({ ctx, find, onClose }: { ctx: ColumnMenuContext; find: string | null; onClose: () => void }) {
   const [match, setMatch] = useState<ReplaceMatch>(find == null ? 'null' : 'value');
   const [value, setValue] = useState(find ?? '');
   const [replace, setReplace] = useState(find == null ? 'empty' : '');

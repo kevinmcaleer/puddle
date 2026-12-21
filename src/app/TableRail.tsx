@@ -7,6 +7,7 @@ import { IssuesPanel } from '../inspector/IssuesPanel';
 import { StepSettings } from '../inspector/TransformPanel';
 import { viewStep } from '../inspector/viewStep';
 import { useStepErrors } from '../inspector/useStepColumns';
+import { ValuesPanel } from '../quickfix/ValuesPanel';
 import { moveStep, nodeById, removeStep, tableEnd, tableSteps, useProject, viewedLine, useProjectStore, type GraphNode, type TableStep, type TransformNode } from '../model';
 import { Button, Menu, Section, StepList } from '../ui';
 import { addStepFromMenu } from './actions';
@@ -109,6 +110,7 @@ export function TableRail() {
   const selectedNodeId = useSession((s) => s.selectedNodeId);
   const selectedStepId = useSession((s) => s.selectedStepId);
   const railInspector = useSession((s) => s.railInspector);
+  const valuesColumn = useSession((s) => s.valuesColumn);
   const receiptId = useSession((s) => s.receiptNodeId);
   const receipt = receiptId && fixReceipt(project, receiptId) ? receiptId : null;
   const { viewedNodeId, viewedStepIndex } = project.view;
@@ -133,6 +135,7 @@ export function TableRail() {
         <FixReceipt nodeId={receipt} />
       </div>
     );
+  if (valuesColumn) return <ValuesPanel key={valuesColumn} column={valuesColumn} />;
   if (!anchor) return null;
 
   const lines = tableSteps(project, anchor);

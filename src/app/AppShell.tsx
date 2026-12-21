@@ -8,6 +8,7 @@ import { FileBanners } from '../sources/ReconnectBanner';
 import { openProjectDialog } from '../home/dialogs';
 import { exportProject, goHome, importProject } from '../persistence/workspace';
 import { QuickFixes } from '../quickfix/QuickFixes';
+import { Suggestions } from '../quickfix/Suggestions';
 import { showFailing } from '../rules';
 import { useKeptTotal } from '../flow/kept';
 import { nodeIssues, useAnalysisEntry, useAnalysisEvaluation } from '../analysis';
@@ -111,6 +112,7 @@ function ResultsTitle({ table = false }: { table?: boolean }) {
   const project = useProject();
   const node = project.view.viewedNodeId ? nodeById(project, project.view.viewedNodeId) : undefined;
   const consoleOpen = useSession((s) => s.consoleOpen);
+  const valueFilter = useSession((s) => s.valueFilter);
   if (!node) return <ResultsBar title="Nothing to view yet" kind="output" />;
   const step = project.view.viewedStepIndex;
   const kind: NodeKind = cardKind(node.type);
@@ -123,7 +125,9 @@ function ResultsTitle({ table = false }: { table?: boolean }) {
   const name = table && node.type !== 'output' ? (head?.name ?? node.name) : node.name;
   const line = viewedLine(lines, node.id, step);
   const at = table ? (line >= 0 && line < lines.length - 1 ? `step ${line + 1} of ${lines.length}` : undefined) : step == null ? undefined : `step ${step + 1}`;
-  const title = loadFailures ? `${name} · ${loadFailures.label}` : failing ? `${name} · failing ${failing.label}` : at ? `${name} · ${at}` : name;
+  // One value picked in the values list: the table shows only its rows, and says so.
+  const only = !failing && valueFilter && valueFilter.nodeId === node.id && valueFilter.stepIndex === step ? ` · only ${valueFilter.column} ${valueFilter.value == null ? 'empty' : `“${valueFilter.value}”`}` : '';
+  const title = (loadFailures ? `${name} · ${loadFailures.label}` : failing ? `${name} · failing ${failing.label}` : at ? `${name} · ${at}` : name) + only;
   const pin = (
     <Button
       variant="ghost"
@@ -176,7 +180,8 @@ function ResultsTitle({ table = false }: { table?: boolean }) {
         </div>
       ) : (
         <div className="flex items-start gap-2">
-          <QuickFixes />
+          {/* The table layout offers the few steps that fit the selected columns, previewed before they are applied. */}
+          {table ? <Suggestions /> : <QuickFixes />}
           {/* The headline, while it shows, carries Fix all. */}
           <div className="ml-auto px-3 pb-2 empty:hidden">
             <BarFixAll node={node} headlineShown={step == null} />
