@@ -2,7 +2,9 @@
 // from the project with the step placed but never saved.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { compileChangePreview, compileRowChange, sourceFileName } from '../../src/compiler';
+import { compile, compileChangePreview, compileColumnValues, compileRowChange, sourceFileName, upstreamKey } from '../../src/compiler';
+import { countRows } from '../../src/flow/status';
+import { readColumnValues } from '../../src/quickfix/values';
 import { EngineClient } from '../../src/engine/client';
 import { tableRows } from '../../src/engine';
 import { describePreview, previewPlan, readPreview } from '../../src/quickfix/preview';
@@ -64,5 +66,31 @@ describe('previewing a step', () => {
   it('reads no changes when the step leaves the column as it is', async () => {
     const r = await preview([step('t', 'trimWhitespace', { columns: ['price'] })]);
     expect(describePreview(r)).toBe('Nothing changes');
+  });
+});
+
+describe('a column’s values, and looking at one of them', () => {
+  it('lists the distinct values exactly as they are, commonest first, empty among them', async () => {
+    const r = readColumnValues(tableRows((await engine.query(compileColumnValues(project, { nodeId: 'in' }, 'city'))).table));
+    expect(r.distinct).toBe(4);
+    expect(r.values).toEqual([
+      { value: 'Paris', count: 2 },
+      { value: null, count: 1 },
+      { value: '  new york', count: 1 },
+      { value: 'LONDON', count: 1 },
+    ]);
+    const top = readColumnValues(tableRows((await engine.query(compileColumnValues(project, { nodeId: 'in' }, 'city', 1))).table));
+    expect(top).toEqual({ values: [{ value: 'Paris', count: 2 }], distinct: 4 });
+  });
+
+  it('shows only the rows with one value, or only the empty ones, without changing what the node gives', async () => {
+    const ids = async (only: { column: string; value: string | null } | undefined) => tableRows((await engine.query(compile(project, { nodeId: 'in', only }).sql)).table).map((r) => Number(r.id));
+    expect(await ids({ column: 'city', value: 'Paris' })).toEqual([3, 3]);
+    expect(await ids({ column: 'city', value: null })).toEqual([4]);
+    expect(await ids({ column: 'id', value: '2' })).toEqual([2]);
+    expect(await ids(undefined)).toHaveLength(5);
+    expect(await countRows(engine, project, 'in', undefined, undefined, { column: 'city', value: 'Paris' })).toBe(2);
+    expect(await countRows(engine, project, 'in')).toBe(5);
+    expect(upstreamKey(project, { nodeId: 'in', only: { column: 'city', value: 'Paris' } })).not.toBe(upstreamKey(project, { nodeId: 'in' }));
   });
 });

@@ -178,6 +178,11 @@ export function Suggestions() {
             {s.count != null && <span className="font-mono text-ink-muted">{s.count.toLocaleString('en-GB')}</span>}
           </button>
         ))}
+        {columns.length === 1 && (
+          <button type="button" className="ui-chip" data-testid="suggest-values" title="List this column’s values, to change or merge them" onClick={() => useSession.getState().setValuesColumn(columns[0]!)}>
+            Values
+          </button>
+        )}
         <Menu label="More steps" button={{ size: 'sm', variant: 'ghost', ...{ 'data-testid': 'suggest-more' } }} align="start" items={more} collapsed={[...new Set(more.map((m) => m.group!))]} search="Search steps for these columns" scroll />
       </div>
       {chosen && <Preview key={chosen.suggestion.key} pending={chosen} node={node} onApply={() => void apply()} onCancel={() => setPending(null)} />}

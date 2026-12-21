@@ -20,7 +20,7 @@ test('a selected column is offered the steps that fit it, and one is previewed w
   await page.mouse.click(box.x + 200, box.y + 20);
   const bar = page.getByTestId('suggestions');
   await expect(bar).toHaveAttribute('data-columns', 'name');
-  await expect(bar.getByRole('toolbar', { name: 'Suggested steps' }).locator('.ui-chip')).toHaveText(['Remove non-printing characters2', 'Trim whitespace2', 'Collapse spaces2', 'Empty text to empty value1']);
+  await expect(bar.getByRole('toolbar', { name: 'Suggested steps' }).locator('.ui-chip')).toHaveText(['Remove non-printing characters2', 'Trim whitespace2', 'Collapse spaces2', 'Empty text to empty value1', 'Values']);
 
   // Choosing one shows what it would do. Nothing is added yet.
   await bar.getByTestId('suggest-trimWhitespace').click();

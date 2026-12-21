@@ -5,6 +5,9 @@ import type { Project } from '../model';
 import { compile, type Target } from './compile';
 import { ident, num } from './sql';
 
+/** How many of a column's distinct values the values list reads. */
+export const COLUMN_VALUES_LIMIT = 200;
+
 /** A column after the step, and the copy of it taken before. */
 export interface ChangePair {
   before: string;
@@ -35,4 +38,14 @@ LIMIT ${num(limit)}`;
 /** The rows before a step and after it, as `before` and `after`. */
 export function compileRowChange(project: Project, before: Target, after: Target): string {
   return `SELECT (SELECT count(*) FROM (${compile(project, before).sql})) AS before, (SELECT count(*) FROM (${compile(project, after).sql})) AS after`;
+}
+
+/**
+ * A column's distinct values exactly as they are, as text (`v`, null for empty), with how many rows have each (`n`),
+ * the commonest first, and on every row `ways`, the number of distinct values. Unlike the analysis's value counts
+ * nothing is trimmed: these are the values a Replace values step has to match.
+ */
+export function compileColumnValues(project: Project, target: Target, column: string, limit = COLUMN_VALUES_LIMIT): string {
+  const v = `CAST(${ident(column)} AS VARCHAR)`;
+  return `SELECT v, CAST(n AS BIGINT) AS n, CAST(count(*) OVER () AS BIGINT) AS ways FROM (SELECT ${v} AS v, count(*) AS n FROM (${compile(project, target).sql}) GROUP BY 1) ORDER BY n DESC, v NULLS FIRST LIMIT ${num(limit)}`;
 }

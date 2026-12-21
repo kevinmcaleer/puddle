@@ -98,6 +98,9 @@ function Stopped() {
   );
 }
 
+/** The height of the strip at a header's foot, around its quality bar, that opens the column's values. */
+const VALUES_ZONE = 14;
+
 const EMPTY_SELECTION: GridSelection = { columns: CompactSelection.empty(), rows: CompactSelection.empty() };
 
 /**
@@ -186,7 +189,7 @@ function Grid({ engine, project, target, columns, pane = 'main', sync, other, on
     }
     onColumns?.(pane, names);
     void loader.ensure(0, PAGE_SIZE).catch(() => undefined);
-    countRows(engine, project, target.nodeId, target.stepIndex, target.failingRuleId).then(
+    countRows(engine, project, target.nodeId, target.stepIndex, target.failingRuleId, target.only).then(
       (n) => {
         if (!live) return;
         setTotal(n);
@@ -304,6 +307,8 @@ function Grid({ engine, project, target, columns, pane = 'main', sync, other, on
   };
   // The chevron drawn at the header's right edge opens the same menu, under the header.
   const onHeaderClicked = (col: number, e: HeaderClickedEventArgs) => {
+    // In the table layout the quality bar along the header's foot lists the column's values beside the table.
+    if (e.localEventY > HEADER_HEIGHT - VALUES_ZONE && columns[col] && useLayout.getState().layout === 'table') return useSession.getState().setValuesColumn(columns[col]!.name);
     if (e.localEventX < e.bounds.width - 24 || e.localEventY > HEADER_HEIGHT - 8) return;
     openMenu(col, { x: e.bounds.x + e.bounds.width - 24, y: e.bounds.y + e.bounds.height });
   };
@@ -399,6 +404,7 @@ function Grid({ engine, project, target, columns, pane = 'main', sync, other, on
 export function ResultsTable({ project }: { project: Project }) {
   const engine = useEngineStore((s) => s.engine);
   const nodeId = project.view.viewedNodeId;
+  const filter = useSession((s) => s.valueFilter);
 
   useEffect(() => {
     if (!nodeId) useResultsStore.getState().set({ rows: undefined, cols: undefined, ms: undefined });
@@ -410,7 +416,9 @@ export function ResultsTable({ project }: { project: Project }) {
         <Banner tone="info" title="No data yet">Click a node to show its data here.</Banner>
       </div>
     );
-  const target: Target = { nodeId, stepIndex: project.view.viewedStepIndex, failingRuleId: project.view.failingRuleId };
+  // One value of a column picked in the values list shows only its rows, while the same place in the flow is in view.
+  const only = filter && filter.nodeId === nodeId && filter.stepIndex === project.view.viewedStepIndex && !project.view.failingRuleId ? { column: filter.column, value: filter.value } : undefined;
+  const target: Target = { nodeId, stepIndex: project.view.viewedStepIndex, failingRuleId: project.view.failingRuleId, only };
   const compared = comparedNode(project);
   if (!compared) return <NodeResult engine={engine} project={project} target={target} />;
   return <Compare engine={engine} project={project} target={target} compareId={compared.id} />;
