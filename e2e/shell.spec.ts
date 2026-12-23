@@ -118,14 +118,17 @@ test.describe('at 1440 by 900', () => {
     for (const [step, name] of [['Trim whitespace', 'Transform 1'], ['Remove blank rows', 'Transform 2'], ['Remove duplicates', 'Transform 3']] as const) await addStepNode(page, step, name);
     await expect.poll(height).toBeLessThan(450);
 
-    // Dragged (here with the keyboard), the divider stays where it was put, even when the flow is small again.
+    // Dragged (here with the keyboard), the divider stays where it was put, even when the flow is small again. Read where
+    // the divider is rather than the panel's whole height: the panel's title bar grows when a problems banner shows,
+    // which it can do while the steps are undone (the WebKit nightlies from 2026-12-21).
     const divider = page.getByRole('separator', { name: 'Resize results' });
+    const at = async () => Number(await divider.getAttribute('aria-valuenow'));
     await divider.focus();
-    const before = await height();
+    const before = await at();
     await page.keyboard.press('ArrowUp');
-    await expect.poll(height).toBe(before + 24);
+    await expect.poll(at).toBe(before + 24);
     for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Undo' }).click();
     await expect(node(page, 'Transform 1')).toHaveCount(0);
-    await expect.poll(height).toBe(before + 24);
+    await expect.poll(at).toBe(before + 24);
   });
 });
