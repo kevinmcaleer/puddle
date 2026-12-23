@@ -26,9 +26,22 @@ test('editing on the diagram writes the DBML: a dragged ref, a renamed table, an
   await text.fill(DBML);
   await expect(page.getByTestId('schema-table-orders')).toBeVisible();
 
-  // Drag orders.user_id onto users.id: the popover suggests many to one, and one Ref line is added at the end.
-  const from = await centre(page.getByTestId('schema-col-orders-user_id'));
-  const to = await centre(page.getByTestId('schema-col-users-id'));
+  // Drag orders.user_id onto users.id: the popover suggests many to one, and one Ref line is added at the end. Aim only
+  // once the diagram has stopped laying itself out: a press on a column still moving can miss it (WebKit nightlies).
+  const ends = async () => [await centre(page.getByTestId('schema-col-orders-user_id')), await centre(page.getByTestId('schema-col-users-id'))];
+  let was = '';
+  await expect
+    .poll(
+      async () => {
+        const now = JSON.stringify(await ends());
+        const still = now === was;
+        was = now;
+        return still;
+      },
+      { intervals: [150] },
+    )
+    .toBe(true);
+  const [from, to] = await ends();
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 5 });
