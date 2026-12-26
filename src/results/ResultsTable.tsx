@@ -465,6 +465,12 @@ function PaneTitle({ kind, name, action }: { kind: NodeKind; name: string; actio
 }
 
 /** One node's result, or why it can't be shown yet. */
+/** Nothing feeds the step in view. The table layout has no wires: its tables are picked in the step's settings. */
+function Unwired() {
+  const table = useLayout((s) => s.layout === 'table');
+  return <Banner tone="info">{table ? 'Pick the tables this step combines in its settings, beside the table, to see its rows.' : 'Connect a wire into this node to see its rows.'}</Banner>;
+}
+
 function NodeResult({ engine, project, target, ...pane }: { engine: EngineClient | null; project: Project; target: Target } & PaneProps) {
   const nodeId = target.nodeId;
   const status = useNodeStatus(nodeId);
@@ -472,7 +478,7 @@ function NodeResult({ engine, project, target, ...pane }: { engine: EngineClient
   if (status.state === 'unwired')
     return (
       <div className="p-4">
-        <Banner tone="info">Connect a wire into this node to see its rows.</Banner>
+        <Unwired />
       </div>
     );
   if (status.state === 'detached') {

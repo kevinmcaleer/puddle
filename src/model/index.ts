@@ -25,4 +25,4 @@ export { exportNameAfter, logExport, outputAfter, setOutputFormat, setOutputSpec
 export { carryPin, viewWithout } from './view';
 export { cleanDescription, DESCRIPTION_MAX, setGroupDescription, setNodeDescription } from './describe';
 export { bundleScript, canMakeGroup, chainAround, chainGroupName, groupById, groupOf, joinGroupOf, groupPorts, makeGroup, moveGroup, nextGroupName, pruneGroups, renameGroup, setGroupCollapsed, ungroup, type GroupPorts } from './groups';
-export { needsMap, tableCards, tableChain, tableEnd, tableHeads, tableSteps, viewedLine, type TableCard, type TableStep } from './table';
+export { needsMap, tableCards, tablesFor, wireTable, tableChain, tableEnd, tableHeads, tableSteps, viewedLine, type TableCard, type TableStep } from './table';

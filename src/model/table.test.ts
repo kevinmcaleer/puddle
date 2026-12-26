@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { flow, src, step } from '../../tests/helpers/projects';
-import { needsMap, tableCards, tableChain, tableEnd, tableHeads, tableSteps, viewedLine } from './table';
+import { needsMap, tableCards, tablesFor, wireTable, tableChain, tableEnd, tableHeads, tableSteps, viewedLine } from './table';
 
 const one = flow({
   sources: [src({ id: 's1', format: 'csv', name: 'customers.csv' })],
@@ -116,5 +116,45 @@ describe('tableCards', () => {
       ['b', 'b', 0, []],
       ['j', 'tj', 1, ['a', 'b']],
     ]);
+  });
+});
+
+describe('picking the tables a step combines', () => {
+  // A join added after a table in the table layout: its left input is that table, its right is still to pick.
+  const half = flow({
+    sources: [src({ id: 's1', format: 'csv' }), src({ id: 's2', format: 'csv' }), src({ id: 's3', format: 'csv' })],
+    nodes: [
+      { id: 'a', type: 'source', sourceId: 's1' },
+      { id: 'j', type: 'join' },
+      { id: 'b', type: 'source', sourceId: 's2' },
+      { id: 'tb', type: 'transform', steps: [step('x', 'trimWhitespace', { columns: [] })] },
+      { id: 'c', type: 'source', sourceId: 's3' },
+      { id: 'o', type: 'output' },
+    ],
+    wires: [['a', 'j', 'left'], ['b', 'tb'], ['c', 'o']],
+  });
+
+  it('offers every other table, not the one the step belongs to', () => {
+    expect(tablesFor(half, 'j', 'right').map((c) => c.headId)).toEqual(['b', 'c']);
+  });
+
+  it('wires a table in as its steps leave it, which makes the step a table of its own, made from both', () => {
+    const wired = wireTable(half, 'j', 'right', 'b', 'e-new');
+    expect(wired.edges.at(-1)).toEqual({ id: 'e-new', from: { nodeId: 'tb' }, to: { nodeId: 'j', port: 'right' } });
+    expect(tableCards(wired).find((c) => c.headId === 'j')).toMatchObject({ from: ['a', 'b'], steps: 0 });
+    // Once wired, that table isn't offered again, and a table that reads the join can't feed it.
+    expect(tablesFor(wired, 'j', 'right')).toEqual([]);
+    expect(wireTable(half, 'j', 'right', 'gone')).toBe(half);
+  });
+
+  it('offers no table that would make a loop', () => {
+    // k joins j with c, so it is a table made from j: it can't also feed j.
+    const loop = flow({
+      sources: [src({ id: 's1', format: 'csv' }), src({ id: 's3', format: 'csv' })],
+      nodes: [{ id: 'a', type: 'source', sourceId: 's1' }, { id: 'c', type: 'source', sourceId: 's3' }, { id: 'j', type: 'join' }, { id: 'k', type: 'join' }],
+      wires: [['a', 'j', 'left'], ['j', 'k', 'left'], ['c', 'k', 'right']],
+    });
+    expect(tableCards(loop).map((c) => c.headId)).toEqual(['a', 'c', 'k']);
+    expect(tablesFor(loop, 'j', 'right').map((c) => c.headId)).toEqual(['c']);
   });
 });
