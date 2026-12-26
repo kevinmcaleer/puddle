@@ -64,4 +64,4 @@ export * from './steps';
 export { defineRule, describeRule, PATTERN_PRESETS, READS_AS_TYPES, ruleColumns, ruleDef, ruleParams, rulePredicate, ruleRefs, ruleScope, ruleTypes, type NodeNames, type PatternPreset, type ReadsAs, type RuleContext, type RuleDef } from './rules';
 export { compileExport, compileFullCount, compileFullData, compileSheetExport, CSV_DELIMITERS, EXPORT_FORMATS, exportFileName, exportOptions, PARQUET_COMPRESSION, sheetColumn, type ExportFormat, type OutputSpec, type XlsxExportOptions } from './export';
 export { compileShellCount, compileShellDescribe, compileShellPreview, compileShellTable, compileShellQuery, DOT_COMMANDS, likePattern, readShellCommand, schemaStatement, SHELL_ROW_LIMIT, shellCommandProblem, shellNames, shellProblem, type ShellStatement } from './shell';
-export { CHANGE_SAMPLE, COLUMN_VALUES_LIMIT, compileChangePreview, compileColumnValues, compileRowChange, type ChangePair } from './changePreview';
+export { CHANGE_SAMPLE, COLUMN_VALUES_LIMIT, compileChangePreview, compileColumnValues, compileExampleRows, compileRowChange, EXAMPLE_ROWS, type ChangePair } from './changePreview';

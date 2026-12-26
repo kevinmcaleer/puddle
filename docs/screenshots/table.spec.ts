@@ -33,7 +33,7 @@ test('the table layout', async ({ page }) => {
   await page.getByTestId('more-menu').click();
   await page.getByRole('menuitem', { name: /^Add a table/ }).click();
   await (await chooser).setFiles([fixture('shop-orders.csv')]);
-  await expect(page.getByTestId('table-map').locator('.react-flow__node')).toHaveCount(3);
+  await expect(page.getByTestId('table-cards').getByRole('button')).toHaveCount(2);
   await expectRows(page, 5);
   await shot(page, 'table-map');
 });
@@ -60,4 +60,38 @@ test('steps for a column and its values', async ({ page }) => {
   await expect(page.getByTestId('values-list')).toBeVisible({ timeout: 20_000 });
   await page.getByTestId('values-list').getByRole('option').first().click();
   await shot(page, 'table-values');
+});
+
+test('the tour of the table layout', async ({ page }) => {
+  await start(page, { tourOffer: true });
+  await page.getByTestId('tour-offer').getByRole('button', { name: 'Take the tour' }).click();
+  await expectRows(page, 53);
+  const tour = page.getByTestId('tour');
+  await tour.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByTestId('findings-headline').getByRole('button', { name: /^Fix/ }).click();
+  await expect(tour).toHaveAttribute('data-stop', 'receipt');
+  await tour.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(tour).toHaveAttribute('data-stop', 'steps');
+  await shot(page, 'table-tour');
+});
+
+test('a column from examples', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('welcome-samples').getByTestId('sample-contacts').click();
+  await expectRows(page, 53);
+  await expect(page.getByTestId('findings-headline')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('findings-headline').getByRole('button', { name: 'Dismiss' }).click();
+
+  const box = (await page.getByTestId('results-table').boundingBox())!;
+  await page.mouse.click(box.x + 80, box.y + 20);
+  await page.getByTestId('suggest-more').click();
+  await page.getByLabel('Search steps for these columns').fill('examples');
+  await page.getByRole('menuitem', { name: /^Column from examples/ }).click();
+  const wanted = page.getByTestId('examples-editor').getByTestId('example-row').getByRole('textbox');
+  await wanted.first().fill('Patel, A.');
+  await wanted.first().press('Enter');
+  await expect(page.getByTestId('examples-status')).toContainText('Built from');
+  await expect(wanted.nth(1)).toHaveAttribute('placeholder', 'Nguyen, B.');
+  await page.getByTestId('examples-status').scrollIntoViewIfNeeded();
+  await shot(page, 'table-examples');
 });

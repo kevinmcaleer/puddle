@@ -1,3 +1,4 @@
+import { useLayout, type Layout } from '../app/layout';
 import type { Project } from '../model';
 
 /** What a stop can look at to decide where it points and whether its action is done. */
@@ -17,8 +18,8 @@ export interface TourStop {
   anchors: (ctx: TourContext) => string[];
   /** Whether the action has been done since the stop began (`start` is how things were then). */
   done?: (ctx: TourContext, start: TourContext) => boolean;
-  /** Get the screen ready: the results, the inspector on a node, or the inspector on the receipt of the last Fix all. */
-  prepare?: 'results' | 'inspector' | 'receipt';
+  /** Get the screen ready: the results, the inspector on a node, the receipt of the last Fix all, or (table layout) the steps list. */
+  prepare?: 'results' | 'inspector' | 'receipt' | 'steps';
 }
 
 const testId = (id: string) => `[data-testid="${CSS.escape(id)}"]`;
@@ -87,6 +88,53 @@ export const TOUR_STOPS: TourStop[] = [
     prepare: 'inspector',
   },
 ];
+
+/**
+ * The table layout's tour: the same first visit (found, fixed, receipt), then the list of steps beside the table,
+ * the steps offered for a column, Export and More. No canvas: that layout doesn't start with one.
+ */
+export const TABLE_TOUR_STOPS: TourStop[] = [
+  TOUR_STOPS[0]!,
+  TOUR_STOPS[1]!,
+  {
+    id: 'receipt',
+    title: 'The receipt',
+    body: 'Fix all ends on a receipt: what was fixed, by which step, and how many rows each fix touched. Close it to go back to your steps.',
+    anchors: () => [testId('fix-receipt'), testId('inspector')],
+    prepare: 'receipt',
+  },
+  {
+    id: 'steps',
+    title: 'Your steps',
+    body: 'Everything you do is a line in this list, in the order it runs. Click a line to see the table as it stood there; its settings show underneath, where you can change it, turn it off or delete it.',
+    anchors: () => [testId('table-rail'), testId('inspector')],
+    prepare: 'steps',
+  },
+  {
+    id: 'column',
+    title: 'Steps for a column',
+    body: 'Click a column’s header and Puddle offers the few steps that fit what is in it. Choosing one shows what would change before anything does. The bar at the foot of a header lists the column’s values.',
+    action: 'Select a column to carry on.',
+    anchors: () => [testId('suggestions'), testId('results-table'), testId('results-panel')],
+    done: (now, start) => now.selectedColumns.length > 0 && now.selectedColumns.join('\u0000') !== start.selectedColumns.join('\u0000'),
+    prepare: 'steps',
+  },
+  {
+    id: 'export',
+    title: 'Export',
+    body: 'Export is always here. It saves the table as it ends, as CSV, Excel, JSON or Parquet, whichever step you are looking at.',
+    anchors: () => [`header ${testId('export-here')}`, 'header.ui-toolbar'],
+  },
+  {
+    id: 'more',
+    title: 'Everything else',
+    body: 'More has the rest: another table, joins, rules, the SQL shell, settings and this tour. Add a second table and a map of your tables appears above this one.',
+    anchors: () => [testId('more-menu'), 'header.ui-toolbar'],
+  },
+];
+
+/** The tour for a layout: the one in use unless another is asked for. */
+export const tourStops = (layout: Layout = useLayout.getState().layout): TourStop[] => (layout === 'table' ? TABLE_TOUR_STOPS : TOUR_STOPS);
 
 /** The first of these selectors that is on the page. */
 export function findAnchor(selectors: string[], root: ParentNode = document): Element | null {

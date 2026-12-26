@@ -230,3 +230,16 @@ defineStepForm({
   ],
   defaults: (ctx) => ({ name: freeName('new_column', ctx), expression: '' }),
 });
+
+defineStepForm({
+  type: 'columnFromExamples',
+  title: 'Column from examples',
+  group: 'Columns',
+  newColumn: true,
+  fields: [
+    { key: 'name', label: 'Name', kind: 'text', mono: true },
+    { key: 'examples', label: 'Examples', kind: 'examples' },
+  ],
+  // The selected columns are the ones shown beside each row, to type an example from.
+  defaults: (ctx) => ({ name: freeName('new_column', ctx), show: ctx.selected, examples: [], parts: [] }),
+});

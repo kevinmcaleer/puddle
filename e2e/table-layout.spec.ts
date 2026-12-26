@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { expectRows, fixture, node, openApp } from './helpers/app';
+import { expectRows, fixture, openApp } from './helpers/app';
 import { tableLayout } from './helpers/layout';
 
 // A first visit: Puddle opens with the table filling the window and its steps listed beside it (#305). The rest of
@@ -74,13 +74,21 @@ test('a second table brings the map, and the canvas layout is a choice under Mor
     await page.getByRole('menuitem', { name: /^Add a table/ }).click();
   });
   await expectRows(page, 5);
+  // The map has one card per table, however many steps a table has taken.
   const map = page.getByTestId('table-map');
-  await expect(map.locator('.react-flow__node')).toHaveCount(2);
+  await expect(map.getByTestId('table-cards').getByRole('button')).toHaveCount(2);
   await expect(page.getByTestId('results-title')).toHaveText('shop-orders.csv');
-  // A click on a table in the map shows it, with its own steps.
-  await node(page, 'messy.csv').click();
+  await expect(map.getByTestId('map-table-shop-orders.csv')).toHaveAttribute('aria-current', 'true');
+  // A click on a table's card shows it, with its own steps; steps added to it stay inside its card.
+  await map.getByTestId('map-table-messy.csv').click();
   await expect(page.getByTestId('results-title')).toHaveText('messy.csv');
   await expect(steps(page)).toHaveText(['1Opened messy.csv']);
+  await page.getByTestId('rail-add-step').click();
+  await page.getByLabel('Search steps').fill('Sort rows');
+  await page.getByRole('menuitem', { name: /^Sort rows/ }).click();
+  await expect(steps(page)).toHaveCount(2);
+  await expect(map.getByTestId('table-cards').getByRole('button')).toHaveCount(2);
+  await expect(map.getByTestId('map-table-messy.csv')).toContainText('1 step');
   await map.getByRole('button', { name: 'Hide map' }).click();
   await expect(map).toHaveCount(0);
 

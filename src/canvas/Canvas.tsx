@@ -670,11 +670,14 @@ export function Canvas({ onAddSource, onLayout }: { onAddSource: () => void; onL
                 {welcomeFormats()}. Or paste rows from the clipboard. Nothing leaves your browser. Projects save the steps, not the data.
               </p>
               {tableLayout ? (
-                <div className="flex flex-wrap justify-center gap-2" data-testid="welcome-actions">
-                  <Button variant="primary" icon="source" onClick={onAddSource}>Choose a file</Button>
-                  <Button variant="secondary" icon="paste" onClick={() => void pasteFromClipboard()}>Paste a table</Button>
-                  <Button variant="secondary" icon="database" onClick={() => openConnectionDialog('add')}>Connect a database</Button>
-                </div>
+                <>
+                  <div className="flex flex-wrap justify-center gap-2" data-testid="welcome-actions">
+                    <Button variant="primary" icon="source" onClick={onAddSource}>Choose a file</Button>
+                    <Button variant="secondary" icon="paste" onClick={() => void pasteFromClipboard()}>Paste a table</Button>
+                    <Button variant="secondary" icon="database" onClick={() => openConnectionDialog('add')}>Connect a database</Button>
+                  </div>
+                  <TourOffer />
+                </>
               ) : (
                 <>
                   <Button variant="primary" icon="plus" onClick={onAddSource}>Add source</Button>

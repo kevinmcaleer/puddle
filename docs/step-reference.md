@@ -36,6 +36,7 @@ Every step a Transform node can hold, as the **Add** menu groups them. The same 
 | Add index column | Adds a new column numbering the rows, from 1 or a number you choose. |
 | Duplicate column | Adds a new column: a copy of a column under a new name. |
 | Add column from expression | Adds a new column calculated from the others with a DuckDB SQL expression, such as `price * quantity`. |
+| Column from examples | Adds a new column worked out from examples: type the value you want for a row or two, and Puddle finds the pieces of the other columns that give it (see {doc}`table-layout`). |
 
 ## Rows
 

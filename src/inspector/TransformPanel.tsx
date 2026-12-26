@@ -7,6 +7,7 @@ import { upstreamKey, type Condition } from '../compiler';
 import { detectDateFormats } from '../dates';
 import { readPivotValues as readValues } from '../flow/pivot';
 import { useNodeStatus } from '../flow/status';
+import { readExampleRows } from '../flow/examples';
 import { readTransposeRows } from '../flow/transpose';
 import {
   addStep,
@@ -103,6 +104,15 @@ export function StepSettings({ node, index, error }: { node: TransformNode; inde
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [inputKey],
   );
+  const readExamples = useMemo(
+    () => {
+      const engine = useEngineStore.getState().engine;
+      const p = useProjectStore.getState().history.present;
+      return engine ? (names: string[]) => readExampleRows(engine, p, { nodeId: node.id, stepIndex: index - 1 }, names) : undefined;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [inputKey],
+  );
   const tableLayout = useLayout((s) => s.layout === 'table');
   return (
     <Section title="Step settings">
@@ -130,7 +140,7 @@ export function StepSettings({ node, index, error }: { node: TransformNode; inde
             {error}
           </Banner>
         )}
-        <StepForm type={step.type} params={step.params} columns={columns} detectDates={detectDates} readPivotValues={readPivotValues} readRows={readRows} onChange={(params) => update({ params, label: labelFor({ ...step, params }) })} />
+        <StepForm type={step.type} params={step.params} columns={columns} detectDates={detectDates} readPivotValues={readPivotValues} readRows={readRows} readExampleRows={readExamples} onChange={(params) => update({ params, label: labelFor({ ...step, params }) })} />
         <div className="flex flex-wrap gap-2">
           {/* Splitting is about nodes on the canvas; the table layout lists steps and has no nodes to split. */}
           {index > 0 && !tableLayout && (

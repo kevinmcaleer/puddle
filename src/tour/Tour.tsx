@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { fixReceipt } from '../analysis/receipt';
+import { useLayout as useAppLayout } from '../app/layout';
 import { useSession } from '../app/session';
 import { useProject, useProjectStore, type Project } from '../model';
 import { Button } from '../ui';
-import { findAnchor, placePopover, TOUR_STOPS, type Rect, type Side, type TourContext, type TourStop } from './stops';
+import { findAnchor, placePopover, tourStops, type Rect, type Side, type TourContext, type TourStop } from './stops';
 import { endTour, goToStop, useTour } from './tour';
 
 /** The gap between the popover and what it points at, from the spacing tokens. */
@@ -34,6 +35,12 @@ function prepare(stop: TourStop, project: Project) {
     const fixed = project.nodes.find((n) => fixReceipt(project, n.id))?.id;
     if (fixed && !session.receiptNodeId) session.showReceipt(fixed);
     else session.setInspectorOpen(true);
+  }
+  if (stop.prepare === 'steps') {
+    // The steps list stands where the receipt, a column's values or the inspector may be standing.
+    if (session.receiptNodeId) session.showReceipt(null);
+    if (session.valuesColumn) session.setValuesColumn(null);
+    if (session.railInspector) session.setRailInspector(false);
   }
   if (stop.prepare === 'inspector') {
     session.setInspectorOpen(true);
@@ -83,8 +90,10 @@ export function Tour() {
   const index = useTour((s) => s.stop);
   const selectedColumns = useSession((s) => s.selectedColumns);
   const running = projectId != null && projectId === project.id;
-  const stop = running ? TOUR_STOPS[index] : undefined;
-  const last = index === TOUR_STOPS.length - 1;
+  // The tour follows the layout in use: changing layout part way carries on with that layout's stops.
+  const stops = tourStops(useAppLayout((s) => s.layout));
+  const stop = running ? stops[Math.min(index, stops.length - 1)] : undefined;
+  const last = index === stops.length - 1;
   const pop = useRef<HTMLDivElement>(null);
   const id = useId();
 
@@ -129,7 +138,7 @@ export function Tour() {
   return (
     <>
       <div className="sr-only" aria-live="polite" data-testid="tour-announcer">
-        {stop ? `Tour, stop ${index + 1} of ${TOUR_STOPS.length}: ${stop.title}` : ''}
+        {stop ? `Tour, stop ${index + 1} of ${stops.length}: ${stop.title}` : ''}
       </div>
       {stop && (
         <>
@@ -156,7 +165,7 @@ export function Tour() {
           >
             <div className="ui-popover__head">
               <span className="ui-eyebrow">Tour</span>
-              <span className="ui-metric">{index + 1} of {TOUR_STOPS.length}</span>
+              <span className="ui-metric">{index + 1} of {stops.length}</span>
             </div>
             <div className="flex flex-col gap-2 px-3 py-2">
               <h2 id={`${id}-title`} className="text-body-strong text-ink">{stop.title}</h2>

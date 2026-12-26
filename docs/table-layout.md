@@ -4,7 +4,7 @@ Puddle opens in the table layout: your table fills the window, the steps you hav
 
 ## Starting
 
-A new visit shows one thing: a place to drop a file. **Choose a file** opens the file chooser, **Paste a table** takes rows from the clipboard, and **Connect a database** opens a database (see {doc}`databases`). The samples sit beside it.
+A new visit shows one thing: a place to drop a file. **Choose a file** opens the file chooser, **Paste a table** takes rows from the clipboard, and **Connect a database** opens a database (see {doc}`databases`). The samples sit beside it, and on a first visit so does the offer of a tour (see [The tour](#the-tour)).
 
 ![The start screen: a place to drop a file, three ways in and the samples](_static/screenshots/table-start.png)
 
@@ -45,6 +45,19 @@ Click the quality bar at the foot of a column's header, or **Values** among the 
 
 Each change is an ordinary **Replace values** step in the list (see {doc}`cleaning`), so it runs again on next month's file. **Back to the steps** returns to the list.
 
+## A column from examples
+
+When the column you want is made of pieces of the others, such as a surname and an initial from a full name, show Puddle what you want and let it work out how. Choose **Column from examples** under **More steps** for a selected column, or under **Add a step**. The step joins the list, and its settings show the first rows of the table, each with a box.
+
+![A column from examples: one value typed, the rest worked out](_static/screenshots/table-examples.png)
+
+- Type the value you want for one row and press Enter. Puddle finds the simplest way to get it from that row: whole columns, words or other pieces of them, their first or last characters, capitals or lower case, and any text between. The new column fills in the table, and the other boxes show in grey what their rows get.
+- If a row gets the wrong value, type the right one in its box. Every example has to hold, so each one narrows the rule down.
+- Under the boxes Puddle says how the column is built, such as **Built from last word of full_name, then ", ", then first character of full_name**.
+- If nothing in the row explains what you typed, Puddle says so and leaves the column empty until an example is changed or cleared.
+
+The examples are kept with the step, so you can come back and change them. The rule runs on every row, and on next month's file.
+
 ## Export
 
 **Export** at the top right downloads the table as it ends, whichever step you are looking at. The arrow beside it chooses another file type (see {doc}`exporting`).
@@ -57,7 +70,7 @@ Everything else is in the **More** menu: adding another table, joins and other w
 
 ## More than one table
 
-When the project has a second table, a map of the tables appears above the table. Click a table on the map to see it and its steps. **Hide map** puts it away; **More › Map of the tables** brings it back.
+When the project has a second table, a map of the tables appears above the table. It has one card for each table, however many steps the table has: the card shows the table's name, the number of steps, and its rows and columns as it ends. A table made from others, by a join or an append, says which ones it is made from. Click a card to see that table and its steps; the card of the table you are looking at is marked. **Hide map** puts the map away; **More › Map of the tables** brings it back.
 
 ![Two tables: the map above, the viewed table and its steps below](_static/screenshots/table-map.png)
 
@@ -67,4 +80,8 @@ When the project has a second table, a map of the tables appears above the table
 
 A project started in the table layout stacks its steps into one Transform, which the canvas layout shows as one node with a step list. A project started in the canvas layout gives each step a node of its own, and the table layout lists them as one list all the same. **Add each step as a new node**, in the project's settings, changes this for steps added from then on (see {doc}`settings`).
 
-The guided tour is part of the canvas layout for now: change layout first to take it.
+## The tour
+
+**Take the tour** on the start screen, or **More › Take the tour** at any time, opens a sample contact list and walks through the layout in seven stops: what Puddle found, **Fix all**, the receipt, the list of steps, the steps offered for a column, **Export** and **More**. Two of the stops wait for you to do the thing they describe. **Skip** or Escape ends the tour, and starting it again picks up where you left it. The canvas layout has a tour of its own (see {doc}`getting-started`).
+
+![The tour at its fourth stop, pointing at the list of steps](_static/screenshots/table-tour.png)

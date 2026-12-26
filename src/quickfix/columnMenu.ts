@@ -92,6 +92,7 @@ export function columnActions(ctx: ColumnMenuContext): ColumnAction[] {
       inGroup('renameColumns', g, one ? 'Rename…' : 'Rename columns…', (c) => make('renameColumns', c, { renames: c.columns.map((from) => ({ from, to: from })) })),
       ...(one ? [inGroup('duplicateColumn', g, 'Duplicate column', (c) => make('duplicateColumn', c, {}))] : []),
       ...(one ? [inGroup('splitByDelimiter', g, 'Split column…', (c) => make('splitByDelimiter', c, {}))] : []),
+      inGroup('columnFromExamples', g, 'Column from examples…', (c) => make('columnFromExamples', c, {})),
       inGroup('reorderColumns', g, 'Move to the front', onColumns('reorderColumns')),
       inGroup('removeColumns', g, one ? 'Remove column' : 'Remove columns', onColumns('removeColumns')),
       inGroup('removeColumns', g, 'Remove other columns', (c) => make('removeColumns', c, { columns: c.available.map((a) => a.name).filter((n) => !c.columns.includes(n)) })),

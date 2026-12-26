@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { flow, src, step } from '../../tests/helpers/projects';
-import { needsMap, tableChain, tableEnd, tableHeads, tableSteps, viewedLine } from './table';
+import { needsMap, tableCards, tableChain, tableEnd, tableHeads, tableSteps, viewedLine } from './table';
 
 const one = flow({
   sources: [src({ id: 's1', format: 'csv', name: 'customers.csv' })],
@@ -102,5 +102,19 @@ describe('viewedLine', () => {
     expect(viewedLine(lines, undefined, undefined)).toBe(-1);
     expect(viewedLine(lines, 'elsewhere', undefined)).toBe(-1);
     expect(viewedLine(lines, 't1', 9)).toBe(-1);
+  });
+});
+
+describe('tableCards', () => {
+  it('is one card per table, however many nodes and steps it has, ending where its work ends', () => {
+    expect(tableCards(one)).toEqual([{ headId: 'in', endId: 't2', name: 'in', nodeIds: ['in', 't1', 't2'], steps: 3, from: [] }]);
+  });
+
+  it('says which tables a combined table is made from, by the nodes they start at', () => {
+    expect(tableCards(two).map((c) => [c.headId, c.endId, c.steps, c.from])).toEqual([
+      ['a', 'ta', 1, []],
+      ['b', 'b', 0, []],
+      ['j', 'tj', 1, ['a', 'b']],
+    ]);
   });
 });

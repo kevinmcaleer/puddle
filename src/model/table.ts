@@ -85,3 +85,34 @@ export function viewedLine(lines: TableStep[], viewedNodeId: string | undefined,
   if (exact >= 0 || viewedStepIndex != null) return exact;
   return lines.findLastIndex((l) => l.nodeId === viewedNodeId);
 }
+
+/** A table as the map of the tables shows it: one card for the whole line of work. */
+export interface TableCard {
+  /** The node the table starts at, which names it. */
+  headId: string;
+  /** The node it ends at: what a click on the card shows, and whose rows the card counts. */
+  endId: string;
+  name: string;
+  /** Every node along it. */
+  nodeIds: string[];
+  /** The steps taken after it was opened or combined. */
+  steps: number;
+  /** The tables it is made from, by the node each starts at: the two sides of a join, the tables a query reads. */
+  from: string[];
+}
+
+/** The project as tables: one card each, in the project's order, with the tables each is made from. */
+export function tableCards(project: Project): TableCard[] {
+  const heads = tableHeads(project);
+  const headOf = new Map<string, string>();
+  const chains = heads.map((h) => {
+    const chain = tableChain(project, h);
+    for (const id of chain) headOf.set(id, h);
+    return chain;
+  });
+  return heads.map((headId, i) => {
+    const chain = chains[i]!;
+    const from = [...new Set(inputEdges(project, headId).flatMap((e) => headOf.get(e.from.nodeId) ?? []))].filter((h) => h !== headId);
+    return { headId, endId: chain.at(-1)!, name: nodeById(project, headId)!.name, nodeIds: chain, steps: tableSteps(project, headId).length - 1, from };
+  });
+}

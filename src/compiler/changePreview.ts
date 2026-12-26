@@ -3,7 +3,7 @@
 // in a copy beside it (see src/quickfix/preview.ts); this compares the two.
 import type { Project } from '../model';
 import { compile, type Target } from './compile';
-import { ident, num } from './sql';
+import { ident, list, num } from './sql';
 
 /** How many of a column's distinct values the values list reads. */
 export const COLUMN_VALUES_LIMIT = 200;
@@ -48,4 +48,12 @@ export function compileRowChange(project: Project, before: Target, after: Target
 export function compileColumnValues(project: Project, target: Target, column: string, limit = COLUMN_VALUES_LIMIT): string {
   const v = `CAST(${ident(column)} AS VARCHAR)`;
   return `SELECT v, CAST(n AS BIGINT) AS n, CAST(count(*) OVER () AS BIGINT) AS ways FROM (SELECT ${v} AS v, count(*) AS n FROM (${compile(project, target).sql}) GROUP BY 1) ORDER BY n DESC, v NULLS FIRST LIMIT ${num(limit)}`;
+}
+
+/** How many rows the examples editor reads to offer for an example. */
+export const EXAMPLE_ROWS = 8;
+
+/** The first rows of the data at `target` with every column as text: what a column from examples is worked out from. */
+export function compileExampleRows(project: Project, target: Target, columns: string[], limit = EXAMPLE_ROWS): string {
+  return `SELECT ${list(columns.map((c) => `CAST(${ident(c)} AS VARCHAR) AS ${ident(c)}`))} FROM (${compile(project, target).sql}) LIMIT ${num(limit)}`;
 }
