@@ -1,4 +1,4 @@
-import { joinCure, joinMatchRate, keptSide, parseTidyCounts, sideMatch, unmatchedFate, type JoinCounts, type TidyCounts } from './join';
+import { joinCure, joinMatchLine, joinMatchRate, keptSide, parseTidyCounts, sideMatch, unmatchedFate, type JoinCounts, type TidyCounts } from './join';
 
 const counts = (c: Partial<JoinCounts> = {}): JoinCounts => ({ leftRows: 60, rightRows: 20, rows: 60, pairs: 28, matchedLeft: 28, matchedRight: 13, ...c });
 const tidy = (left: [number, number, number], right: [number, number, number] = [13, 13, 13]): TidyCounts => ({
@@ -19,6 +19,14 @@ describe('how a join matched', () => {
     expect(joinMatchRate(counts(), 'right')).toBe('13 of 20 right rows matched (65%)');
     expect(joinMatchRate(counts({ leftRows: 1, matchedLeft: 1 }), 'left')).toBe('1 of 1 left row matched (100%)');
     expect(joinMatchRate(counts({ leftRows: 0, matchedLeft: 0 }), 'left')).toBe('0 of 0 left rows matched (0%)');
+  });
+
+  it('sums the match up for the map, about the side the join keeps and by its table’s name', () => {
+    const names = { left: 'orders', right: 'customers' };
+    expect(joinMatchLine('left', counts(), names)).toEqual({ text: '28 of 60 rows of orders matched', short: true });
+    expect(joinMatchLine('right', counts(), names)).toEqual({ text: '13 of 20 rows of customers matched', short: true });
+    expect(joinMatchLine('inner', counts({ matchedLeft: 60 }), names)).toEqual({ text: 'Every row of orders matched', short: false });
+    expect(joinMatchLine('left', counts({ leftRows: 0, matchedLeft: 0 }), names)).toEqual({ text: 'orders has no rows to match', short: false });
   });
 
   it('says what becomes of the unmatched rows for each join type', () => {

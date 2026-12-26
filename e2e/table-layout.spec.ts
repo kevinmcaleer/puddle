@@ -102,3 +102,34 @@ test('a second table brings the map, and the canvas layout is a choice under Mor
   await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible();
   await expect(page.getByTestId('more-menu')).toHaveCount(0);
 });
+
+test('two tables are joined without the canvas: the other table is picked, and the map says how they matched', async ({ page }) => {
+  await openApp(page);
+  await choose(page, [fixture('shop-orders.csv')], () => page.getByTestId('welcome-actions').getByRole('button', { name: 'Choose a file' }).click());
+  await expectRows(page, 5);
+  await choose(page, [fixture('shop-customers.csv')], async () => {
+    await page.getByTestId('more-menu').click();
+    await page.getByRole('menuitem', { name: /^Add a table/ }).click();
+  });
+  await expectRows(page, 5);
+
+  // Join from More goes on the end of the table in view, and asks for the table to join it with.
+  const map = page.getByTestId('table-map');
+  await map.getByTestId('map-table-shop-orders.csv').click();
+  await page.getByTestId('more-menu').click();
+  await page.getByLabel('Search', { exact: false }).first().fill('Join');
+  await page.getByRole('menuitem', { name: /^Join/ }).click();
+  await expect(steps(page)).toHaveText(['1Opened shop-orders.csv', '2Join 1']);
+  await expect(page.getByTestId('results-panel')).toContainText('Pick the tables this step combines in its settings');
+  await page.getByTestId('table-input-right').selectOption({ label: 'shop-customers.csv' });
+
+  // The joined table gets a card of its own, the columns to match on are suggested, and its rows show.
+  await expectRows(page, 6);
+  await expect(map.getByTestId('table-cards').getByRole('button')).toHaveCount(3);
+  await expect(map.getByTestId('map-table-Join 1')).toHaveAttribute('aria-current', 'true');
+  await expect(map.getByTestId('map-table-Join 1')).toContainText('From shop-orders.csv and shop-customers.csv');
+  await expect(page.getByTestId('join-keys').getByLabel('Left column 1')).toHaveValue('customer_id');
+  // One order's customer isn't in the customers table: the card says so.
+  await expect(map.getByTestId('map-match')).toHaveText('4 of 5 rows of shop-orders.csv matched');
+  await expect(map.getByTestId('map-match')).toHaveAttribute('data-short', 'true');
+});

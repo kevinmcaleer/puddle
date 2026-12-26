@@ -10,6 +10,7 @@ import { newStep, relabel } from '../steps';
 import { CommitInput } from '../steps/CommitInput';
 import { Banner, Button, Field, fullCount, Section, Select } from '../ui';
 import { NodeDescription } from './NodeDescription';
+import { TableInput } from './TableInput';
 
 const apply = (edit: Parameters<ReturnType<typeof useProjectStore.getState>['apply']>[0]) => useProjectStore.getState().apply(edit);
 const NONE: ColumnSchema[] = [];
@@ -198,9 +199,9 @@ export function JoinPanel({ node }: { node: JoinNode }) {
       >
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1" data-testid="join-inputs">
           <dt className="text-ink-muted">Left</dt>
-          <dd className="truncate text-ink">{left.from?.name ?? 'Not connected'}</dd>
+          <dd className="truncate text-ink">{left.from?.name ?? <TableInput nodeId={node.id} port="left" label="Left" />}</dd>
           <dt className="text-ink-muted">Right</dt>
-          <dd className="truncate text-ink">{right.from?.name ?? 'Not connected'}</dd>
+          <dd className="truncate text-ink">{right.from?.name ?? <TableInput nodeId={node.id} port="right" label="Right" />}</dd>
         </dl>
       </Section>
       <Section title="Join">

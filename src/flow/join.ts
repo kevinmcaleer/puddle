@@ -69,6 +69,18 @@ export function joinMatchRate(c: JoinCounts, side: Side): string {
   return `${fullCount(matched)} of ${fullCount(rows)} ${side} ${rows === 1 ? 'row' : 'rows'} matched (${pct}%)`;
 }
 
+/**
+ * How a join matched, for its table's card on the map: about the side the join keeps, by that table's name.
+ * "Every row of orders matched", or "48 of 50 rows of orders matched" with `short` true when some did not.
+ */
+export function joinMatchLine(kind: JoinKind, c: JoinCounts, names: { left: string; right: string }): { text: string; short: boolean } {
+  const side = keptSide(kind);
+  const { rows, matched, unmatched } = sideMatch(c, side);
+  if (!rows) return { text: `${names[side]} has no rows to match`, short: false };
+  if (!unmatched) return { text: `Every row of ${names[side]} matched`, short: false };
+  return { text: `${fullCount(matched)} of ${fullCount(rows)} rows of ${names[side]} matched`, short: true };
+}
+
 /** What becomes of the rows on the kept side that found no match, by join type. */
 export function unmatchedFate(kind: JoinKind): string {
   switch (kind) {

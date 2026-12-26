@@ -4,6 +4,8 @@ import { inputEdge, inputPorts, nodeById, renameNode, setAppendSpec, swapAppendI
 import { CommitInput } from '../steps/CommitInput';
 import { Banner, Button, columnKind, Field, Section, Select, Switch, TypeTag } from '../ui';
 import { NodeDescription } from './NodeDescription';
+import { TableInput } from './TableInput';
+import { useLayout } from '../app/layout';
 
 const apply = (edit: Parameters<ReturnType<typeof useProjectStore.getState>['apply']>[0]) => useProjectStore.getState().apply(edit);
 
@@ -23,7 +25,10 @@ export function AppendPanel({ node }: { node: AppendNode }) {
   const update = (patch: Partial<AppendSpec>) => apply((p) => setAppendSpec(p, node.id, patch));
 
   // Every input but the spare one after the last wire; an empty one in the middle keeps its place.
-  const ports = inputPorts(project, node).slice(0, -1);
+  const allPorts = inputPorts(project, node);
+  const ports = allPorts.slice(0, -1);
+  const spare = allPorts.at(-1);
+  const tableLayout = useLayout((s) => s.layout === 'table');
   const slots = ports.map((port) => {
     const from = inputEdge(project, node.id, port.id)?.from.nodeId;
     const status = from ? statuses[from]?.status : undefined;
@@ -53,14 +58,21 @@ export function AppendPanel({ node }: { node: AppendNode }) {
             {slots.map((s, i) => (
               <li key={s.n} className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-2">
                 <span className="ui-metric">{s.n + 1}</span>
-                <span className={s.from ? 'truncate text-ink' : 'truncate text-ink-muted'}>{s.from?.name ?? 'Not connected'}</span>
+                <span className={s.from ? 'truncate text-ink' : 'truncate text-ink-muted'}>{s.from?.name ?? <TableInput nodeId={node.id} port={s.n} label={`Input ${s.n + 1}`} />}</span>
                 <Button variant="ghost" size="sm" icon="chevron-up" iconOnly aria-label={`Move input ${s.n + 1} up`} disabled={i === 0} onClick={() => apply((p) => swapAppendInputs(p, node.id, s.n, slots[i - 1]!.n))} />
                 <Button variant="ghost" size="sm" icon="chevron-down" iconOnly aria-label={`Move input ${s.n + 1} down`} disabled={i === slots.length - 1} onClick={() => apply((p) => swapAppendInputs(p, node.id, s.n, slots[i + 1]!.n))} />
               </li>
             ))}
           </ol>
         ) : (
-          <p className="text-ink-muted">Connect two or more nodes into the numbered inputs. Rows stack in that order.</p>
+          !tableLayout && <p className="text-ink-muted">Connect two or more nodes into the numbered inputs. Rows stack in that order.</p>
+        )}
+        {/* The table layout has no wires to drag: the next table is picked here. */}
+        {tableLayout && spare && (
+          <div className="mt-2 flex items-center gap-2" data-testid="append-add">
+            <span className="shrink-0 text-ink-muted">Stack another</span>
+            <TableInput nodeId={node.id} port={spare.id} label="Another" />
+          </div>
         )}
       </Section>
       <Section title="Append">
