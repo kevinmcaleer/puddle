@@ -5,7 +5,7 @@ const ok = (body: unknown) => vi.fn(async () => new Response(JSON.stringify(body
 
 describe('parseApps', () => {
   it('reads the built-in list, with Puddle in it', () => {
-    expect(BUNDLED_APPS.map((a) => a.id)).toEqual(['puddle', 'mermaid-factory', 'wellyboot-bi']);
+    expect(BUNDLED_APPS.map((a) => a.id)).toEqual(['puddle', 'mermaid-factory', 'wellyboot-bi', 'redworks', 'tables']);
     expect(BUNDLED_APPS.find((a) => a.id === 'wellyboot-bi')?.status).toBe('soon');
   });
 
