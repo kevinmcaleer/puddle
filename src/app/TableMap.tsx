@@ -1,9 +1,45 @@
+import { useEffect, useState } from 'react';
 import { nodeIssues, useAnalysisStore } from '../analysis';
 import { cardKind } from '../canvas/kind';
-import { useFlowStore } from '../flow/status';
-import { nodeById, tableCards, tableChain, useProject, useProjectStore, type TableCard } from '../model';
+import { upstreamKey } from '../compiler';
+import { checkJoin, joinMatchLine, type JoinCounts } from '../flow/join';
+import { useFlowStore, useNodeStatus } from '../flow/status';
+import { inputEdge, nodeById, tableCards, tableChain, useProject, useProjectStore, type JoinNode, type TableCard } from '../model';
 import { Icon, NodeCard } from '../ui';
+import { useEngineStore } from './engine';
 import { useSession } from './session';
+
+/**
+ * Under a joined table's card: how many rows of the table it keeps found a match, counted in the background once
+ * the join runs. The inspector's join settings say the rest (see JoinPanel).
+ */
+function MatchLine({ join, nameOf }: { join: JoinNode; nameOf: (nodeId: string | undefined) => string }) {
+  const project = useProject();
+  const engine = useEngineStore((s) => s.engine);
+  const ok = useNodeStatus(join.id).state === 'ok';
+  const key = ok ? upstreamKey(project, { nodeId: join.id }) : '';
+  const [found, setFound] = useState<{ key: string; counts: JoinCounts } | null>(null);
+  useEffect(() => {
+    if (!engine || !key) return;
+    let live = true;
+    checkJoin(engine, useProjectStore.getState().history.present, join.id)
+      .then((counts) => live && setFound({ key, counts }))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // `key` covers the join's settings and everything upstream.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine, key]);
+  if (found?.key !== key) return null;
+  const line = joinMatchLine(join.joinSpec.kind, found.counts, { left: nameOf(inputEdge(project, join.id, 'left')?.from.nodeId), right: nameOf(inputEdge(project, join.id, 'right')?.from.nodeId) });
+  return (
+    <p className={`flex items-center gap-1 text-label ${line.short ? 'text-warn' : 'text-ink-muted'}`} data-testid="map-match" data-short={line.short}>
+      {line.short && <Icon name="alert" size={12} />}
+      {line.text}
+    </p>
+  );
+}
 
 /** Show a table: its end, as its steps leave it. */
 function viewTable(card: TableCard) {
@@ -29,6 +65,8 @@ export function TableMap() {
   // An Output in view shows its table's card as the one in view.
   const viewedHead = viewedId ? tableChain(project, viewedId)[0] : undefined;
   const nameOf = (headId: string) => cards.find((c) => c.headId === headId)?.name ?? headId;
+  // A join's input is the end of another table's steps: name it by its table.
+  const tableOf = (nodeId: string | undefined) => (nodeId ? nameOf(tableChain(project, nodeId)[0] ?? nodeId) : 'the other table');
   return (
     <ul className="flex h-full items-start gap-4 overflow-auto p-4" aria-label="Tables" data-testid="table-cards">
       {cards.map((card) => {
@@ -44,6 +82,7 @@ export function TableMap() {
         const viewed = card.headId === viewedHead;
         return (
           <li key={card.headId} className="flex shrink-0 items-center gap-4">
+           <div className="flex flex-col gap-1">
             <div
               role="button"
               tabIndex={0}
@@ -71,6 +110,8 @@ export function TableMap() {
                 renderPorts={() => null}
               />
             </div>
+            {head.type === 'join' && <MatchLine join={head} nameOf={tableOf} />}
+           </div>
             {/* An arrow after a table another one is made from: the flow reads left to right. */}
             {cards.some((c) => c.from.includes(card.headId)) && <Icon name="arrow-right" size={14} className="text-ink-subtle" />}
           </li>

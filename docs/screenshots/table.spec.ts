@@ -95,3 +95,24 @@ test('a column from examples', async ({ page }) => {
   await page.getByTestId('examples-status').scrollIntoViewIfNeeded();
   await shot(page, 'table-examples');
 });
+
+test('two tables joined', async ({ page }) => {
+  await start(page);
+  let chooser = page.waitForEvent('filechooser');
+  await page.getByTestId('welcome-actions').getByRole('button', { name: 'Choose a file' }).click();
+  await (await chooser).setFiles([fixture('shop-orders.csv')]);
+  await expectRows(page, 5);
+  chooser = page.waitForEvent('filechooser');
+  await page.getByTestId('more-menu').click();
+  await page.getByRole('menuitem', { name: /^Add a table/ }).click();
+  await (await chooser).setFiles([fixture('shop-customers.csv')]);
+  await expectRows(page, 5);
+  await page.getByTestId('map-table-shop-orders.csv').click();
+  await page.getByTestId('more-menu').click();
+  await page.getByLabel('Search', { exact: false }).first().fill('Join');
+  await page.getByRole('menuitem', { name: /^Join/ }).click();
+  await page.getByTestId('table-input-right').selectOption({ label: 'shop-customers.csv' });
+  await expectRows(page, 6);
+  await expect(page.getByTestId('map-match')).toBeVisible();
+  await shot(page, 'table-join');
+});

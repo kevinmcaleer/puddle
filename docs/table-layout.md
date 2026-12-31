@@ -74,6 +74,14 @@ When the project has a second table, a map of the tables appears above the table
 
 ![Two tables: the map above, the viewed table and its steps below](_static/screenshots/table-map.png)
 
+## Joining tables
+
+To bring two tables together, look at the first one and choose **Join** under **More › Combine and query** (see {doc}`combining`). The join goes on the end of that table's steps, and its settings ask for the other table: pick it from the list beside **Right**. There are no wires to draw. **Lookup** and **Append** work the same way; Append offers **Stack another** for each further table.
+
+![Two tables joined: the joined table has its own card, which says how many rows matched](_static/screenshots/table-join.png)
+
+Once it has both tables the join becomes a table of its own, with a card on the map that names the two it is made from. Puddle suggests the columns to match on. Under the card it says how the match went, such as **4 of 5 rows of shop-orders.csv matched**, in amber when some rows found no match; the join's settings say what becomes of those rows and offer to show them.
+
 ## Switching layouts
 
 **More › Canvas layout** changes to the canvas layout, and the project menu's **Table layout** changes back. The choice is kept on this device, not in the project.

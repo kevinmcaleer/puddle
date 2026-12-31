@@ -7,6 +7,7 @@ import { inputEdge, nodeById, renameNode, setLookupSpec, swapLookupInputs, usePr
 import { CommitInput } from '../steps/CommitInput';
 import { Banner, Button, columnKind, FieldChip, Field, fullCount, Section, Select, Switch } from '../ui';
 import { NodeDescription } from './NodeDescription';
+import { TableInput } from './TableInput';
 
 const apply = (edit: Parameters<ReturnType<typeof useProjectStore.getState>['apply']>[0]) => useProjectStore.getState().apply(edit);
 const NONE: ColumnSchema[] = [];
@@ -164,9 +165,9 @@ export function LookupPanel({ node }: { node: LookupNode }) {
       >
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1" data-testid="lookup-inputs">
           <dt className="text-ink-muted">Main</dt>
-          <dd className="truncate text-ink">{main.from?.name ?? 'Not connected'}</dd>
+          <dd className="truncate text-ink">{main.from?.name ?? <TableInput nodeId={node.id} port="main" label="Main" />}</dd>
           <dt className="text-ink-muted">Lookup</dt>
-          <dd className="truncate text-ink">{lookup.from?.name ?? 'Not connected'}</dd>
+          <dd className="truncate text-ink">{lookup.from?.name ?? <TableInput nodeId={node.id} port="lookup" label="Lookup" />}</dd>
         </dl>
       </Section>
       <Section title="Lookup">

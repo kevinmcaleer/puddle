@@ -1,7 +1,8 @@
 // The table-first layout's reading of a project: a table is a node that starts a line of work (a source, or a node
 // that combines others) with the single-input nodes that follow it, and its steps are that line read as one list.
-import { inputEdges, nodeById, outputEdges } from './graph';
-import type { GraphNode, Project, Step } from './schema';
+import { canConnect, connect, inputEdges, nodeById, outputEdges } from './graph';
+import { newId } from './ids';
+import type { GraphNode, Port, Project, Step } from './schema';
 
 /** A node that carries a table's work on: fed by one node which feeds nothing else. Outputs end a table and aren't part of it. */
 function continues(project: Project, node: GraphNode): GraphNode | undefined {
@@ -115,4 +116,19 @@ export function tableCards(project: Project): TableCard[] {
     const from = [...new Set(inputEdges(project, headId).flatMap((e) => headOf.get(e.from.nodeId) ?? []))].filter((h) => h !== headId);
     return { headId, endId: chain.at(-1)!, name: nodeById(project, headId)!.name, nodeIds: chain, steps: tableSteps(project, headId).length - 1, from };
   });
+}
+
+/**
+ * The tables that could feed an input of a node that combines tables: every other table whose end can be wired
+ * there. The table the node itself belongs to isn't offered, nor one it already reads or that reads it.
+ */
+export function tablesFor(project: Project, nodeId: string, port: Port): TableCard[] {
+  return tableCards(project).filter((c) => !c.nodeIds.includes(nodeId) && canConnect(project, c.endId, nodeId, port).ok);
+}
+
+/** Wire a table, as its steps leave it, into an input of a node that combines tables: the table layout's way to connect. */
+export function wireTable(project: Project, nodeId: string, port: Port, headId: string, edgeId = newId('e')): Project {
+  const card = tableCards(project).find((c) => c.headId === headId);
+  if (!card) return project;
+  return connect(project, { id: edgeId, from: { nodeId: card.endId }, to: { nodeId, port } });
 }
